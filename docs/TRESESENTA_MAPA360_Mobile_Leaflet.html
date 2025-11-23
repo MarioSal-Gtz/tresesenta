@@ -1,0 +1,1611 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>TRESESENTA MAPA360</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --arena: #E8DCC8;
+            --terracota: #C67B5C;
+            --sage: #8B9B7E;
+            --cafe-dark: #4A3A2A;
+            --cream: #F5F0E8;
+            --white: #FFFFFF;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--cream);
+            color: var(--cafe-dark);
+            overflow-x: hidden;
+            padding-bottom: 80px;
+        }
+
+        /* Hero Mobile */
+        .hero-mobile {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            background: linear-gradient(135deg, var(--cafe-dark) 0%, var(--terracota) 100%);
+            color: white;
+            padding: 2rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero-mobile::before {
+            content: '🗺️';
+            position: absolute;
+            font-size: 15rem;
+            opacity: 0.1;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(5deg); }
+        }
+
+        .logo-mobile {
+            font-size: 3rem;
+            font-weight: 900;
+            margin-bottom: 0.5rem;
+            z-index: 1;
+        }
+
+        .logo-sub-mobile {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--arena);
+            margin-bottom: 1rem;
+            z-index: 1;
+        }
+
+        .tagline-mobile {
+            font-size: 1rem;
+            font-style: italic;
+            opacity: 0.9;
+            margin-bottom: 2rem;
+            z-index: 1;
+        }
+
+        .cta-mobile {
+            padding: 1rem 2.5rem;
+            font-size: 1.1rem;
+            font-weight: 700;
+            background: white;
+            color: var(--terracota);
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            z-index: 1;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        /* Bottom Navigation */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            display: flex;
+            justify-content: space-around;
+            padding: 0.5rem 0;
+            box-shadow: 0 -5px 20px rgba(0,0,0,0.1);
+            z-index: 1000;
+            border-top: 2px solid var(--cream);
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 0.5rem;
+            color: var(--cafe-dark);
+            text-decoration: none;
+            flex: 1;
+            transition: all 0.3s;
+        }
+
+        .nav-item.active {
+            color: var(--terracota);
+        }
+
+        .nav-item i {
+            font-size: 1.5rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .nav-item span {
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+
+        /* Page Container */
+        .page {
+            display: none;
+            min-height: 100vh;
+            padding: 1rem;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Header */
+        .page-header {
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .page-title {
+            font-size: 2rem;
+            font-weight: 900;
+            color: var(--cafe-dark);
+            margin-bottom: 0.5rem;
+        }
+
+        .page-subtitle {
+            color: var(--sage);
+            font-size: 0.95rem;
+        }
+
+        /* Map Page */
+        .map-filters-mobile {
+            display: flex;
+            gap: 0.5rem;
+            overflow-x: auto;
+            padding: 0.5rem 0;
+            margin-bottom: 1rem;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+        }
+
+        .map-filters-mobile::-webkit-scrollbar {
+            display: none;
+        }
+
+        .filter-chip {
+            padding: 0.6rem 1.2rem;
+            background: white;
+            border: 2px solid var(--cafe-dark);
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .filter-chip.active {
+            background: var(--terracota);
+            color: white;
+            border-color: var(--terracota);
+        }
+
+        .map-view-mobile {
+            height: 400px;
+            background: #f0f4f8;
+            border-radius: 20px;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 1rem;
+            z-index: 1;
+        }
+
+        /* Custom Leaflet Marker */
+        .custom-marker-mobile {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 3px solid white;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+
+        .pin-mobile {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            animation: pinDrop 0.5s ease-out;
+        }
+
+        @keyframes pinDrop {
+            0% { transform: translateY(-100px) scale(0); opacity: 0; }
+            50% { transform: translateY(10px) scale(1.1); }
+            100% { transform: translateY(0) scale(1); opacity: 1; }
+        }
+
+
+        .pin-mobile.monuments,
+        .marker-monumentos { background: #e74c3c; }
+        .pin-mobile.nature,
+        .marker-naturaleza { background: #27ae60; }
+        .pin-mobile.cafes,
+        .marker-cafes { background: #f39c12; }
+        .pin-mobile.nightlife,
+        .marker-nightlife { background: #9b59b6; }
+        .pin-mobile.museums,
+        .marker-museos { background: #3498db; }
+        .pin-mobile.curious,
+        .marker-curiosos { background: #e91e63; }
+
+        /* Pin Card */
+        .pin-card {
+            background: white;
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .pin-card-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .pin-card-icon {
+            font-size: 3rem;
+            margin-right: 1rem;
+        }
+
+        .pin-card-info h3 {
+            font-size: 1.2rem;
+            margin-bottom: 0.3rem;
+        }
+
+        .pin-card-info p {
+            color: var(--sage);
+            font-size: 0.9rem;
+        }
+
+        .pin-card-stats {
+            display: flex;
+            gap: 1.5rem;
+            font-size: 0.95rem;
+        }
+
+        /* Passport Page */
+        .passport-container {
+            padding: 1rem;
+        }
+
+        .passport-cover-mobile {
+            background: linear-gradient(135deg, var(--cafe-dark), var(--terracota));
+            color: white;
+            border-radius: 20px;
+            padding: 2rem;
+            text-align: center;
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .passport-emblem-mobile {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+        }
+
+        .passport-cover-title-mobile {
+            font-size: 2rem;
+            font-weight: 900;
+            margin-bottom: 0.5rem;
+        }
+
+        .passport-user-mobile {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            margin-bottom: 2rem;
+        }
+
+        .progress-circle-mobile {
+            position: relative;
+            width: 140px;
+            height: 140px;
+            margin: 0 auto 1rem;
+        }
+
+        .progress-circle-mobile svg {
+            transform: rotate(-90deg);
+        }
+
+        .progress-text-mobile {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 2.5rem;
+            font-weight: 900;
+        }
+
+        .progress-label-mobile {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        /* Cities Grid */
+        .region-section-mobile {
+            margin-bottom: 2rem;
+        }
+
+        .region-title-mobile {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            color: var(--cafe-dark);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .cities-grid-mobile {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+        }
+
+        .city-card {
+            background: white;
+            border-radius: 15px;
+            padding: 1.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .city-card.visited {
+            background: linear-gradient(135deg, var(--terracota), var(--sage));
+            color: white;
+        }
+
+        .city-card.locked {
+            opacity: 0.5;
+            background: #f0f0f0;
+        }
+
+        .city-icon {
+            font-size: 3rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .city-name {
+            font-weight: 700;
+            font-size: 1.1rem;
+            margin-bottom: 0.3rem;
+        }
+
+        .city-pins {
+            font-size: 0.8rem;
+            opacity: 0.8;
+        }
+
+        .city-stamp {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            font-size: 2rem;
+            animation: stampPop 0.5s ease-out;
+        }
+
+        @keyframes stampPop {
+            0% { transform: scale(0) rotate(-45deg); }
+            50% { transform: scale(1.2) rotate(10deg); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+
+        /* Profile Page */
+        .profile-header {
+            background: linear-gradient(135deg, var(--terracota), var(--sage));
+            color: white;
+            border-radius: 20px;
+            padding: 2rem;
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .profile-avatar {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: white;
+            color: var(--terracota);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            margin: 0 auto 1rem;
+            border: 5px solid rgba(255,255,255,0.3);
+        }
+
+        .profile-name {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .profile-level {
+            font-size: 1rem;
+            opacity: 0.9;
+        }
+
+        .stats-container {
+            background: white;
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .points-display-mobile {
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .points-number {
+            font-size: 3rem;
+            font-weight: 900;
+            color: var(--terracota);
+        }
+
+        .points-label {
+            font-size: 1rem;
+            color: var(--sage);
+        }
+
+        .progress-bar-mobile {
+            width: 100%;
+            height: 30px;
+            background: var(--cream);
+            border-radius: 15px;
+            overflow: hidden;
+            margin-bottom: 1.5rem;
+        }
+
+        .progress-fill-mobile {
+            height: 100%;
+            background: linear-gradient(90deg, var(--terracota), var(--sage));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 700;
+            font-size: 0.9rem;
+        }
+
+        .stats-grid-mobile {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-card-mobile {
+            background: var(--cream);
+            padding: 1.5rem;
+            border-radius: 15px;
+            text-align: center;
+        }
+
+        .stat-number-mobile {
+            font-size: 2rem;
+            font-weight: 900;
+            color: var(--terracota);
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label-mobile {
+            font-size: 0.85rem;
+            color: var(--cafe-dark);
+        }
+
+        /* Badges */
+        .badges-container {
+            background: white;
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .badges-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+
+        .badges-grid-mobile {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+        }
+
+        .badge-mobile {
+            aspect-ratio: 1;
+            background: linear-gradient(135deg, var(--terracota), var(--sage));
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            padding: 0.5rem;
+        }
+
+        .badge-mobile.locked {
+            background: #ddd;
+            opacity: 0.5;
+        }
+
+        .badge-icon-mobile {
+            font-size: 2rem;
+            margin-bottom: 0.3rem;
+        }
+
+        .badge-name-mobile {
+            font-size: 0.65rem;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        /* Create Pin Page */
+        .form-container-mobile {
+            background: white;
+            border-radius: 15px;
+            padding: 1.5rem;
+        }
+
+        .form-group-mobile {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-label-mobile {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            font-size: 0.95rem;
+        }
+
+        .form-input-mobile,
+        .form-select-mobile,
+        .form-textarea-mobile {
+            width: 100%;
+            padding: 1rem;
+            border: 2px solid var(--cream);
+            border-radius: 10px;
+            font-family: 'Inter', sans-serif;
+            font-size: 1rem;
+        }
+
+        .form-textarea-mobile {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .upload-zone-mobile {
+            border: 3px dashed var(--arena);
+            border-radius: 10px;
+            padding: 2rem 1rem;
+            text-align: center;
+            cursor: pointer;
+        }
+
+        .upload-icon-mobile {
+            font-size: 3rem;
+            color: var(--terracota);
+            margin-bottom: 0.5rem;
+        }
+
+        .submit-button-mobile {
+            width: 100%;
+            padding: 1.2rem;
+            background: var(--terracota);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        /* Routes Page */
+        .route-card-mobile {
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .route-image-mobile {
+            height: 150px;
+            background: linear-gradient(135deg, var(--terracota), var(--sage));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4rem;
+        }
+
+        .route-content-mobile {
+            padding: 1.5rem;
+        }
+
+        .route-title-mobile {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .route-description-mobile {
+            font-size: 0.95rem;
+            color: var(--sage);
+            margin-bottom: 1rem;
+            line-height: 1.5;
+        }
+
+        .route-stats-mobile {
+            display: flex;
+            justify-content: space-around;
+            padding-top: 1rem;
+            border-top: 2px solid var(--cream);
+        }
+
+        .route-stat-mobile {
+            text-align: center;
+        }
+
+        .route-stat-number-mobile {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--terracota);
+        }
+
+        .route-stat-label-mobile {
+            font-size: 0.75rem;
+            color: var(--sage);
+        }
+
+        /* City Detail Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.8);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-content-mobile {
+            background: white;
+            border-radius: 20px;
+            max-width: 500px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: slideUp 0.3s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(100px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .modal-header-mobile {
+            background: linear-gradient(135deg, var(--terracota), var(--sage));
+            color: white;
+            padding: 2rem;
+            text-align: center;
+            position: relative;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: white;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0,0,0,0.2);
+            border-radius: 50%;
+        }
+
+        .modal-city-icon {
+            font-size: 5rem;
+            margin-bottom: 1rem;
+        }
+
+        .modal-city-name {
+            font-size: 2rem;
+            font-weight: 900;
+        }
+
+        .modal-body-mobile {
+            padding: 2rem;
+        }
+
+        .modal-section {
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-section-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            color: var(--cafe-dark);
+        }
+
+        .places-list {
+            list-style: none;
+        }
+
+        .places-list li {
+            padding: 0.5rem 0;
+            border-bottom: 1px solid var(--cream);
+        }
+
+        .check-in-button {
+            width: 100%;
+            padding: 1.2rem;
+            background: var(--terracota);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 1rem;
+        }
+
+        .check-in-button.visited {
+            background: var(--sage);
+        }
+
+        /* Success Toast */
+        .toast {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%) translateY(200px);
+            background: var(--cafe-dark);
+            color: white;
+            padding: 1rem 2rem;
+            border-radius: 50px;
+            font-weight: 600;
+            z-index: 3000;
+            transition: transform 0.3s ease-out;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Loading Spinner */
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Hero -->
+    <div class="hero-mobile" id="heroSection">
+        <div class="logo-mobile">TRESESENTA</div>
+        <div class="logo-sub-mobile">MAPA 360</div>
+        <p class="tagline-mobile">"Úsalos como quieras. Cuando quieras."</p>
+        <button class="cta-mobile" onclick="startApp()">
+            Explorar México 🗺️
+        </button>
+    </div>
+
+    <!-- Map Page -->
+    <div class="page" id="mapPage">
+        <div class="page-header">
+            <h1 class="page-title">🗺️ Explorar</h1>
+            <p class="page-subtitle">Descubre lugares auténticos de México</p>
+        </div>
+
+        <div class="map-filters-mobile" id="mapFilters">
+            <div class="filter-chip active" data-category="all">🌎 Todos</div>
+            <div class="filter-chip" data-category="monuments">🏛️ Monumentos</div>
+            <div class="filter-chip" data-category="nature">🌿 Naturaleza</div>
+            <div class="filter-chip" data-category="cafes">☕ Cafés</div>
+            <div class="filter-chip" data-category="nightlife">🌙 Nightlife</div>
+            <div class="filter-chip" data-category="museums">🎨 Museos</div>
+            <div class="filter-chip" data-category="curious">✨ Curiosos</div>
+        </div>
+
+        <div class="map-view-mobile" id="mapView"></div>
+
+        <div id="pinsList">
+            <!-- Pin cards will be generated here -->
+        </div>
+    </div>
+
+    <!-- Passport Page -->
+    <div class="page" id="passportPage">
+        <div class="passport-container">
+            <div class="passport-cover-mobile">
+                <div class="passport-emblem-mobile">🇲🇽</div>
+                <h2 class="passport-cover-title-mobile">PASAPORTE</h2>
+                <p class="passport-user-mobile">@explorador_mx</p>
+                
+                <div class="progress-circle-mobile">
+                    <svg width="140" height="140">
+                        <circle cx="70" cy="70" r="60" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="10"/>
+                        <circle cx="70" cy="70" r="60" fill="none" stroke="white" stroke-width="10" 
+                                stroke-dasharray="377" stroke-dashoffset="226" 
+                                stroke-linecap="round"/>
+                    </svg>
+                    <div class="progress-text-mobile">
+                        <span id="visitedCount">8</span>/<span style="font-size: 1.5rem; opacity: 0.7;">20</span>
+                    </div>
+                </div>
+                <p class="progress-label-mobile">Ciudades Visitadas</p>
+            </div>
+
+            <!-- Zona Centro -->
+            <div class="region-section-mobile">
+                <h3 class="region-title-mobile">🏛️ Zona Centro</h3>
+                <div class="cities-grid-mobile">
+                    <div class="city-card visited" data-city="cdmx">
+                        <div class="city-stamp">✓</div>
+                        <div class="city-icon">🏛️</div>
+                        <div class="city-name">CDMX</div>
+                        <div class="city-pins">12 pins</div>
+                    </div>
+                    <div class="city-card visited" data-city="puebla">
+                        <div class="city-stamp">✓</div>
+                        <div class="city-icon">🏰</div>
+                        <div class="city-name">Puebla</div>
+                        <div class="city-pins">8 pins</div>
+                    </div>
+                    <div class="city-card visited" data-city="queretaro">
+                        <div class="city-stamp">✓</div>
+                        <div class="city-icon">🎭</div>
+                        <div class="city-name">Querétaro</div>
+                        <div class="city-pins">5 pins</div>
+                    </div>
+                    <div class="city-card" data-city="guanajuato">
+                        <div class="city-icon">🎨</div>
+                        <div class="city-name">Guanajuato</div>
+                        <div class="city-pins">0 pins</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Zona Occidente -->
+            <div class="region-section-mobile">
+                <h3 class="region-title-mobile">🌮 Zona Occidente</h3>
+                <div class="cities-grid-mobile">
+                    <div class="city-card visited" data-city="guadalajara">
+                        <div class="city-stamp">✓</div>
+                        <div class="city-icon">🌮</div>
+                        <div class="city-name">Guadalajara</div>
+                        <div class="city-pins">15 pins</div>
+                    </div>
+                    <div class="city-card visited" data-city="puerto-vallarta">
+                        <div class="city-stamp">✓</div>
+                        <div class="city-icon">🏖️</div>
+                        <div class="city-name">Puerto Vallarta</div>
+                        <div class="city-pins">6 pins</div>
+                    </div>
+                    <div class="city-card" data-city="morelia">
+                        <div class="city-icon">🏛️</div>
+                        <div class="city-name">Morelia</div>
+                        <div class="city-pins">0 pins</div>
+                    </div>
+                    <div class="city-card" data-city="colima">
+                        <div class="city-icon">🌋</div>
+                        <div class="city-name">Colima</div>
+                        <div class="city-pins">0 pins</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Zona Norte -->
+            <div class="region-section-mobile">
+                <h3 class="region-title-mobile">🏜️ Zona Norte</h3>
+                <div class="cities-grid-mobile">
+                    <div class="city-card visited" data-city="monterrey">
+                        <div class="city-stamp">✓</div>
+                        <div class="city-icon">🏔️</div>
+                        <div class="city-name">Monterrey</div>
+                        <div class="city-pins">10 pins</div>
+                    </div>
+                    <div class="city-card" data-city="chihuahua">
+                        <div class="city-icon">🚂</div>
+                        <div class="city-name">Chihuahua</div>
+                        <div class="city-pins">0 pins</div>
+                    </div>
+                    <div class="city-card" data-city="tijuana">
+                        <div class="city-icon">🌊</div>
+                        <div class="city-name">Tijuana</div>
+                        <div class="city-pins">0 pins</div>
+                    </div>
+                    <div class="city-card" data-city="durango">
+                        <div class="city-icon">🤠</div>
+                        <div class="city-name">Durango</div>
+                        <div class="city-pins">0 pins</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Zona Sureste -->
+            <div class="region-section-mobile">
+                <h3 class="region-title-mobile">🏝️ Zona Sureste</h3>
+                <div class="cities-grid-mobile">
+                    <div class="city-card visited" data-city="oaxaca">
+                        <div class="city-stamp">✓</div>
+                        <div class="city-icon">🎉</div>
+                        <div class="city-name">Oaxaca</div>
+                        <div class="city-pins">9 pins</div>
+                    </div>
+                    <div class="city-card visited" data-city="merida">
+                        <div class="city-stamp">✓</div>
+                        <div class="city-icon">🌺</div>
+                        <div class="city-name">Mérida</div>
+                        <div class="city-pins">7 pins</div>
+                    </div>
+                    <div class="city-card" data-city="cancun">
+                        <div class="city-icon">🏖️</div>
+                        <div class="city-name">Cancún</div>
+                        <div class="city-pins">0 pins</div>
+                    </div>
+                    <div class="city-card" data-city="san-cristobal">
+                        <div class="city-icon">⛪</div>
+                        <div class="city-name">San Cristóbal</div>
+                        <div class="city-pins">0 pins</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Zona Costa -->
+            <div class="region-section-mobile">
+                <h3 class="region-title-mobile">🌊 Zona Costa</h3>
+                <div class="cities-grid-mobile">
+                    <div class="city-card" data-city="acapulco">
+                        <div class="city-icon">🏄</div>
+                        <div class="city-name">Acapulco</div>
+                        <div class="city-pins">0 pins</div>
+                    </div>
+                    <div class="city-card" data-city="mazatlan">
+                        <div class="city-icon">🦐</div>
+                        <div class="city-name">Mazatlán</div>
+                        <div class="city-pins">0 pins</div>
+                    </div>
+                    <div class="city-card" data-city="veracruz">
+                        <div class="city-icon">⚓</div>
+                        <div class="city-name">Veracruz</div>
+                        <div class="city-pins">0 pins</div>
+                    </div>
+                    <div class="city-card" data-city="playa-del-carmen">
+                        <div class="city-icon">🐠</div>
+                        <div class="city-name">Playa del Carmen</div>
+                        <div class="city-pins">0 pins</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Profile Page -->
+    <div class="page" id="profilePage">
+        <div class="profile-header">
+            <div class="profile-avatar">🧑</div>
+            <div class="profile-name">@explorador_mx</div>
+            <div class="profile-level">⭐⭐ Viajero Urbano</div>
+        </div>
+
+        <div class="stats-container">
+            <div class="points-display-mobile">
+                <div class="points-number">2,450</div>
+                <div class="points-label">Puntos Pa' Dónde</div>
+            </div>
+
+            <div class="progress-bar-mobile">
+                <div class="progress-fill-mobile" style="width: 65%;">65% → Nivel 3</div>
+            </div>
+
+            <div class="stats-grid-mobile">
+                <div class="stat-card-mobile">
+                    <div class="stat-number-mobile">25</div>
+                    <div class="stat-label-mobile">📍 Destinos</div>
+                </div>
+                <div class="stat-card-mobile">
+                    <div class="stat-number-mobile">3</div>
+                    <div class="stat-label-mobile">🗺️ Rutas</div>
+                </div>
+                <div class="stat-card-mobile">
+                    <div class="stat-number-mobile">12</div>
+                    <div class="stat-label-mobile">🏅 Badges</div>
+                </div>
+                <div class="stat-card-mobile">
+                    <div class="stat-number-mobile">12</div>
+                    <div class="stat-label-mobile">🔥 Racha</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="badges-container">
+            <h3 class="badges-title">🏆 Tus Logros</h3>
+            <div class="badges-grid-mobile">
+                <div class="badge-mobile">
+                    <div class="badge-icon-mobile">🏛️</div>
+                    <div class="badge-name-mobile">Historiador</div>
+                </div>
+                <div class="badge-mobile">
+                    <div class="badge-icon-mobile">☕</div>
+                    <div class="badge-name-mobile">Catador</div>
+                </div>
+                <div class="badge-mobile">
+                    <div class="badge-icon-mobile">🌿</div>
+                    <div class="badge-name-mobile">Raíces</div>
+                </div>
+                <div class="badge-mobile">
+                    <div class="badge-icon-mobile">🎨</div>
+                    <div class="badge-name-mobile">Artista</div>
+                </div>
+                <div class="badge-mobile">
+                    <div class="badge-icon-mobile">🌮</div>
+                    <div class="badge-name-mobile">Foodie</div>
+                </div>
+                <div class="badge-mobile">
+                    <div class="badge-icon-mobile">🌙</div>
+                    <div class="badge-name-mobile">Nocturno</div>
+                </div>
+                <div class="badge-mobile locked">
+                    <div class="badge-icon-mobile">🔒</div>
+                    <div class="badge-name-mobile">Atlas</div>
+                </div>
+                <div class="badge-mobile locked">
+                    <div class="badge-icon-mobile">🔒</div>
+                    <div class="badge-name-mobile">Global</div>
+                </div>
+                <div class="badge-mobile locked">
+                    <div class="badge-icon-mobile">🔒</div>
+                    <div class="badge-name-mobile">Leyenda</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Page -->
+    <div class="page" id="createPage">
+        <div class="page-header">
+            <h1 class="page-title">📸 Crear Pin</h1>
+            <p class="page-subtitle">Comparte tu experiencia</p>
+        </div>
+
+        <div class="form-container-mobile">
+            <form id="createPinForm">
+                <div class="form-group-mobile">
+                    <label class="form-label-mobile">Foto o Video</label>
+                    <div class="upload-zone-mobile" onclick="document.getElementById('fileUpload').click()">
+                        <div class="upload-icon-mobile">📷</div>
+                        <p>Toca para subir</p>
+                        <input type="file" id="fileUpload" accept="image/*,video/*" style="display:none;">
+                    </div>
+                </div>
+
+                <div class="form-group-mobile">
+                    <label class="form-label-mobile">📍 Ubicación</label>
+                    <input type="text" class="form-input-mobile" placeholder="Ej: Café Negro, Guadalajara" required>
+                </div>
+
+                <div class="form-group-mobile">
+                    <label class="form-label-mobile">🏷️ Categoría</label>
+                    <select class="form-select-mobile" required>
+                        <option value="">Selecciona</option>
+                        <option value="monuments">🏛️ Monumentos</option>
+                        <option value="nature">🌿 Naturaleza</option>
+                        <option value="cafes">☕ Cafés</option>
+                        <option value="nightlife">🌙 Nightlife</option>
+                        <option value="museums">🎨 Museos</option>
+                        <option value="curious">✨ Curiosos</option>
+                    </select>
+                </div>
+
+                <div class="form-group-mobile">
+                    <label class="form-label-mobile">👟 Modelo TRESESENTA</label>
+                    <select class="form-select-mobile" required>
+                        <option value="">Selecciona</option>
+                        <option value="dama">Dama Beige</option>
+                        <option value="caballero">Caballero Negro</option>
+                        <option value="urbano">Urbano Gris</option>
+                    </select>
+                </div>
+
+                <div class="form-group-mobile">
+                    <label class="form-label-mobile">✍️ Tu Historia</label>
+                    <textarea class="form-textarea-mobile" placeholder="Cuenta tu experiencia..." required></textarea>
+                </div>
+
+                <button type="submit" class="submit-button-mobile">
+                    Publicar +50 Puntos 🎉
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Routes Page -->
+    <div class="page" id="routesPage">
+        <div class="page-header">
+            <h1 class="page-title">🗺️ Rutas</h1>
+            <p class="page-subtitle">Experiencias curadas</p>
+        </div>
+
+        <div class="route-card-mobile">
+            <div class="route-image-mobile">🌮</div>
+            <div class="route-content-mobile">
+                <h3 class="route-title-mobile">Ruta del Mezcal - Oaxaca</h3>
+                <p class="route-description-mobile">Explora la tradición del mezcal en Oaxaca visitando palenques ancestrales</p>
+                <div class="route-stats-mobile">
+                    <div class="route-stat-mobile">
+                        <div class="route-stat-number-mobile">5</div>
+                        <div class="route-stat-label-mobile">Lugares</div>
+                    </div>
+                    <div class="route-stat-mobile">
+                        <div class="route-stat-number-mobile">500</div>
+                        <div class="route-stat-label-mobile">Puntos</div>
+                    </div>
+                    <div class="route-stat-mobile">
+                        <div class="route-stat-number-mobile">234</div>
+                        <div class="route-stat-label-mobile">Completadas</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="route-card-mobile">
+            <div class="route-image-mobile">☕</div>
+            <div class="route-content-mobile">
+                <h3 class="route-title-mobile">Cafés Hipster CDMX</h3>
+                <p class="route-description-mobile">Los 5 cafés más cool de la Ciudad de México</p>
+                <div class="route-stats-mobile">
+                    <div class="route-stat-mobile">
+                        <div class="route-stat-number-mobile">5</div>
+                        <div class="route-stat-label-mobile">Lugares</div>
+                    </div>
+                    <div class="route-stat-mobile">
+                        <div class="route-stat-number-mobile">300</div>
+                        <div class="route-stat-label-mobile">Puntos</div>
+                    </div>
+                    <div class="route-stat-mobile">
+                        <div class="route-stat-number-mobile">567</div>
+                        <div class="route-stat-label-mobile">Completadas</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="route-card-mobile">
+            <div class="route-image-mobile">🏔️</div>
+            <div class="route-content-mobile">
+                <h3 class="route-title-mobile">Naturaleza Jalisco</h3>
+                <p class="route-description-mobile">Descubre los paisajes más impresionantes de Jalisco</p>
+                <div class="route-stats-mobile">
+                    <div class="route-stat-mobile">
+                        <div class="route-stat-number-mobile">8</div>
+                        <div class="route-stat-label-mobile">Lugares</div>
+                    </div>
+                    <div class="route-stat-mobile">
+                        <div class="route-stat-number-mobile">800</div>
+                        <div class="route-stat-label-mobile">Puntos</div>
+                    </div>
+                    <div class="route-stat-mobile">
+                        <div class="route-stat-number-mobile">189</div>
+                        <div class="route-stat-label-mobile">Completadas</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+        <a href="#" class="nav-item active" data-page="mapPage">
+            <i class="fas fa-map-marked-alt"></i>
+            <span>Mapa</span>
+        </a>
+        <a href="#" class="nav-item" data-page="passportPage">
+            <i class="fas fa-passport"></i>
+            <span>Pasaporte</span>
+        </a>
+        <a href="#" class="nav-item" data-page="createPage">
+            <i class="fas fa-plus-circle"></i>
+            <span>Crear</span>
+        </a>
+        <a href="#" class="nav-item" data-page="routesPage">
+            <i class="fas fa-route"></i>
+            <span>Rutas</span>
+        </a>
+        <a href="#" class="nav-item" data-page="profilePage">
+            <i class="fas fa-user-circle"></i>
+            <span>Perfil</span>
+        </a>
+    </nav>
+
+    <!-- City Detail Modal -->
+    <div class="modal-overlay" id="cityModal">
+        <div class="modal-content-mobile">
+            <div class="modal-header-mobile">
+                <div class="modal-close" onclick="closeCityModal()">✕</div>
+                <div class="modal-city-icon" id="modalCityIcon">🏛️</div>
+                <h2 class="modal-city-name" id="modalCityName">CDMX</h2>
+            </div>
+            <div class="modal-body-mobile">
+                <div class="modal-section">
+                    <h4 class="modal-section-title">📍 Lugares destacados</h4>
+                    <ul class="places-list" id="modalPlacesList">
+                        <li>🏛️ Palacio de Bellas Artes</li>
+                        <li>🌳 Bosque de Chapultepec</li>
+                        <li>☕ Café de Tacuba</li>
+                        <li>🎨 Museo Frida Kahlo</li>
+                        <li>🌮 Mercado de Coyoacán</li>
+                    </ul>
+                </div>
+                <div class="modal-section">
+                    <h4 class="modal-section-title">📊 Tu progreso</h4>
+                    <p><strong>Pins creados:</strong> <span id="modalPinsCount">12</span></p>
+                    <p><strong>Puntos ganados:</strong> <span id="modalPointsCount">450</span></p>
+                </div>
+                <button class="check-in-button" id="checkInButton" onclick="checkInCity()">
+                    ✓ Ciudad Visitada
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast"></div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        // Data
+        const citiesData = {
+            'cdmx': { name: 'CDMX', icon: '🏛️', pins: 12, points: 450, places: ['🏛️ Palacio de Bellas Artes', '🌳 Bosque de Chapultepec', '☕ Café de Tacuba', '🎨 Museo Frida Kahlo', '🌮 Mercado de Coyoacán'], visited: true },
+            'puebla': { name: 'Puebla', icon: '🏰', pins: 8, points: 320, places: ['🏰 Catedral de Puebla', '🎨 Barrio del Artista', '🍽️ Mercado El Parian', '⛪ Capilla del Rosario'], visited: true },
+            'queretaro': { name: 'Querétaro', icon: '🎭', pins: 5, points: 200, places: ['🎭 Teatro de la República', '🏛️ Templo de Santa Rosa', '☕ Café del Centro'], visited: true },
+            'guadalajara': { name: 'Guadalajara', icon: '🌮', pins: 15, points: 600, places: ['🌮 Birriería las 9 Esquinas', '🎨 Instituto Cultural Cabañas', '🏛️ Catedral', '☕ Café Benito', '🌳 Bosque Colomos'], visited: true },
+            'puerto-vallarta': { name: 'Puerto Vallarta', icon: '🏖️', pins: 6, points: 240, places: ['🏖️ Playa Los Muertos', '⛪ Iglesia de Guadalupe', '🌅 Malecón'], visited: true },
+            'monterrey': { name: 'Monterrey', icon: '🏔️', pins: 10, points: 400, places: ['🏔️ Cerro de la Silla', '🎨 MARCO', '🏛️ Macroplaza', '☕ Café Iguana'], visited: true },
+            'oaxaca': { name: 'Oaxaca', icon: '🎉', pins: 9, points: 360, places: ['🎉 Zócalo de Oaxaca', '🏛️ Templo de Santo Domingo', '🌮 Mercado 20 de Noviembre', '🎨 Museo de las Culturas'], visited: true },
+            'merida': { name: 'Mérida', icon: '🌺', pins: 7, points: 280, places: ['🌺 Paseo de Montejo', '🏛️ Gran Museo del Mundo Maya', '☕ Ki\' Xocolatl', '🎭 Teatro Peón Contreras'], visited: true },
+            'guanajuato': { name: 'Guanajuato', icon: '🎨', pins: 0, points: 0, places: ['🎭 Teatro Juárez', '🏛️ Universidad de Guanajuato', '⛪ Basílica', '🎨 Museo Iconográfico del Quijote'], visited: false },
+            'morelia': { name: 'Morelia', icon: '🏛️', pins: 0, points: 0, places: ['🏛️ Catedral de Morelia', '🎨 Museo de Arte Colonial', '🌳 Bosque Cuauhtémoc'], visited: false },
+        };
+
+        const pinsData = [
+            { name: 'Catedral Metropolitana', user: '@lucia23', likes: 23, comments: 8, icon: '⛪', category: 'monuments', lat: 20.6767, lng: -103.3475 },
+            { name: 'Bosque Los Colomos', user: '@aventurero', likes: 28, comments: 5, icon: '🌲', category: 'nature', lat: 20.7011, lng: -103.3918 },
+            { name: 'Café Benito Juárez', user: '@coffeeaddict', likes: 42, comments: 12, icon: '☕', category: 'cafes', lat: 20.6737, lng: -103.3589 },
+            { name: 'La Tequila Cocina', user: '@nightowl', likes: 19, comments: 4, icon: '🍺', category: 'nightlife', lat: 20.6722, lng: -103.3616 },
+            { name: 'Instituto Cabañas', user: '@artlover', likes: 35, comments: 9, icon: '🎨', category: 'museums', lat: 20.6781, lng: -103.3427 },
+            { name: 'Mercado Libertad', user: '@foodie_mx', likes: 51, comments: 15, icon: '🌮', category: 'curious', lat: 20.6767, lng: -103.3389 },
+            { name: 'Templo Expiatorio', user: '@jorge_90', likes: 42, comments: 11, icon: '⛪', category: 'monuments', lat: 20.6807, lng: -103.3627 },
+            { name: 'Parque Agua Azul', user: '@nature_gdl', likes: 22, comments: 6, icon: '🌺', category: 'nature', lat: 20.6697, lng: -103.3434 },
+            { name: 'Teatro Degollado', user: '@arte_gdl', likes: 27, comments: 7, icon: '🎭', category: 'museums', lat: 20.6759, lng: -103.3465 },
+            { name: 'I.Latina Rooftop', user: '@rooftop_lover', likes: 44, comments: 13, icon: '🌃', category: 'nightlife', lat: 20.6793, lng: -103.3477 },
+        ];
+
+        let currentPage = 'mapPage';
+        let currentFilter = 'all';
+        let visitedCities = 8;
+
+        // Start App
+        function startApp() {
+            document.getElementById('heroSection').style.display = 'none';
+            showPage('mapPage');
+            initMap();
+        }
+
+        // Navigation
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', function(e) {
+                e.preventDefault();
+                const page = this.getAttribute('data-page');
+                showPage(page);
+                
+                document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
+                this.classList.add('active');
+            });
+        });
+
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            currentPage = pageId;
+        }
+
+        // Init Map
+        let map;
+        let markersLayer;
+        let allMarkers = [];
+
+        function initMap() {
+            const mapView = document.getElementById('mapView');
+            const pinsList = document.getElementById('pinsList');
+            
+            // Inicializar mapa de Leaflet centrado en Guadalajara
+            map = L.map('mapView', {
+                zoomControl: true,
+                scrollWheelZoom: true
+            }).setView([20.6767, -103.3475], 13);
+
+            // Agregar tiles de OpenStreetMap
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap',
+                maxZoom: 19,
+            }).addTo(map);
+
+            // Crear layer group para markers
+            markersLayer = L.layerGroup().addTo(map);
+            
+            pinsData.forEach((pin, index) => {
+                // Crear icono personalizado para Leaflet
+                const icon = L.divIcon({
+                    className: 'custom-div-icon',
+                    html: `<div class="custom-marker-mobile marker-${getCategoryClass(pin.category)}">${pin.icon}</div>`,
+                    iconSize: [40, 40],
+                    iconAnchor: [20, 20],
+                    popupAnchor: [0, -20]
+                });
+
+                // Crear marker
+                const marker = L.marker([pin.lat, pin.lng], { icon: icon });
+                
+                // Crear popup
+                const popupContent = `
+                    <div style="text-align: center; padding: 0.5rem;">
+                        <h3 style="margin-bottom: 0.5rem; font-size: 1rem;">${pin.name}</h3>
+                        <p style="font-size: 0.85rem; color: #666; margin-bottom: 0.5rem;">👤 ${pin.user}</p>
+                        <div style="display: flex; gap: 1rem; justify-content: center; font-size: 0.9rem;">
+                            <span>❤️ ${pin.likes}</span>
+                            <span>💬 ${pin.comments}</span>
+                        </div>
+                    </div>
+                `;
+                
+                marker.bindPopup(popupContent);
+                marker.pinData = pin;
+                allMarkers.push(marker);
+                markersLayer.addLayer(marker);
+
+                // Pin card para la lista
+                const card = document.createElement('div');
+                card.className = 'pin-card';
+                card.setAttribute('data-category', pin.category);
+                card.innerHTML = `
+                    <div class="pin-card-header">
+                        <div class="pin-card-icon">${pin.icon}</div>
+                        <div class="pin-card-info">
+                            <h3>${pin.name}</h3>
+                            <p>👤 ${pin.user}</p>
+                        </div>
+                    </div>
+                    <div class="pin-card-stats">
+                        <span>❤️ ${pin.likes}</span>
+                        <span>💬 ${pin.comments}</span>
+                        <span>📤 ${Math.floor(Math.random() * 20)}</span>
+                    </div>
+                `;
+                card.addEventListener('click', () => {
+                    map.setView([pin.lat, pin.lng], 16);
+                    marker.openPopup();
+                });
+                pinsList.appendChild(card);
+            });
+
+            // Ajustar el mapa después de un momento
+            setTimeout(() => {
+                map.invalidateSize();
+            }, 100);
+        }
+
+        function getCategoryClass(category) {
+            const mapping = {
+                'monuments': 'monumentos',
+                'nature': 'naturaleza',
+                'cafes': 'cafes',
+                'nightlife': 'nightlife',
+                'museums': 'museos',
+                'curious': 'curiosos'
+            };
+            return mapping[category] || category;
+        }
+
+        // Filters
+        document.querySelectorAll('.filter-chip').forEach(chip => {
+            chip.addEventListener('click', function() {
+                document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+                this.classList.add('active');
+                
+                const category = this.getAttribute('data-category');
+                currentFilter = category;
+                
+                // Limpiar y re-agregar markers filtrados
+                markersLayer.clearLayers();
+                
+                allMarkers.forEach(marker => {
+                    const pinCategory = marker.pinData.category;
+                    if (category === 'all' || pinCategory === category) {
+                        markersLayer.addLayer(marker);
+                    }
+                });
+                
+                // Filtrar cards
+                document.querySelectorAll('.pin-card').forEach(card => {
+                    card.style.display = (category === 'all' || card.getAttribute('data-category') === category) ? 'block' : 'none';
+                });
+            });
+        });
+
+        // City Cards
+        document.querySelectorAll('.city-card').forEach(card => {
+            card.addEventListener('click', function() {
+                const cityId = this.getAttribute('data-city');
+                const cityData = citiesData[cityId];
+                if (cityData) {
+                    showCityModal(cityData, cityId);
+                }
+            });
+        });
+
+        function showCityModal(cityData, cityId) {
+            document.getElementById('modalCityIcon').textContent = cityData.icon;
+            document.getElementById('modalCityName').textContent = cityData.name;
+            document.getElementById('modalPinsCount').textContent = cityData.pins;
+            document.getElementById('modalPointsCount').textContent = cityData.points;
+            
+            const placesList = document.getElementById('modalPlacesList');
+            placesList.innerHTML = '';
+            cityData.places.forEach(place => {
+                const li = document.createElement('li');
+                li.textContent = place;
+                placesList.appendChild(li);
+            });
+            
+            const checkInBtn = document.getElementById('checkInButton');
+            checkInBtn.setAttribute('data-city', cityId);
+            
+            if (cityData.visited) {
+                checkInBtn.textContent = '✓ Ya visitaste esta ciudad';
+                checkInBtn.classList.add('visited');
+            } else {
+                checkInBtn.textContent = '📍 Marcar como visitada';
+                checkInBtn.classList.remove('visited');
+            }
+            
+            document.getElementById('cityModal').classList.add('active');
+        }
+
+        function closeCityModal() {
+            document.getElementById('cityModal').classList.remove('active');
+        }
+
+        function checkInCity() {
+            const cityId = document.getElementById('checkInButton').getAttribute('data-city');
+            const cityData = citiesData[cityId];
+            
+            if (!cityData.visited) {
+                cityData.visited = true;
+                visitedCities++;
+                
+                // Update card
+                const card = document.querySelector(`.city-card[data-city="${cityId}"]`);
+                card.classList.add('visited');
+                const stamp = document.createElement('div');
+                stamp.className = 'city-stamp';
+                stamp.textContent = '✓';
+                card.appendChild(stamp);
+                
+                // Update progress
+                document.getElementById('visitedCount').textContent = visitedCities;
+                const progressCircle = document.querySelector('.progress-circle-mobile circle:last-child');
+                const newOffset = 377 - (377 * visitedCities / 20);
+                progressCircle.setAttribute('stroke-dashoffset', newOffset);
+                
+                showToast('🎉 +100 puntos! Ciudad desbloqueada');
+                closeCityModal();
+            }
+        }
+
+        // Form Submit
+        document.getElementById('createPinForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            showToast('🎉 Pin creado! +50 puntos');
+            setTimeout(() => {
+                this.reset();
+                showPage('mapPage');
+            }, 2000);
+        });
+
+        // Toast
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // Prevent pull-to-refresh on mobile
+        document.body.addEventListener('touchmove', function(e) {
+            if (e.touches.length > 1) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+    </script>
+</body>
+</html>

@@ -1,0 +1,2148 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>TRESESENTA MAPA360</title>
+
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --arena: #E8DCC8;
+            --terracota: #C67B5C;
+            --sage: #8B9B7E;
+            --cafe-dark: #4A3A2A;
+            --cream: #F5F0E8;
+            --white: #FFFFFF;
+            --black: #1a1a1a;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--cream);
+            color: var(--cafe-dark);
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ==================== LANDING PAGE ==================== */
+        .landing-page {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: linear-gradient(135deg, var(--cafe-dark) 0%, var(--terracota) 100%);
+            color: white;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .landing-hero {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 2rem;
+            position: relative;
+            z-index: 2;
+        }
+
+        .landing-bg-pattern {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0.05;
+            background-image: radial-gradient(circle, white 1px, transparent 1px);
+            background-size: 30px 30px;
+            z-index: 1;
+        }
+
+        .landing-logo {
+            font-size: 3.5rem;
+            font-weight: 900;
+            letter-spacing: -2px;
+            margin-bottom: 0.5rem;
+            animation: fadeInUp 0.8s ease-out;
+        }
+
+        .landing-subtitle {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--arena);
+            margin-bottom: 1rem;
+            animation: fadeInUp 0.8s ease-out 0.1s both;
+        }
+
+        .landing-tagline {
+            font-size: 1rem;
+            font-weight: 300;
+            opacity: 0.9;
+            margin-bottom: 3rem;
+            max-width: 280px;
+            line-height: 1.6;
+            animation: fadeInUp 0.8s ease-out 0.2s both;
+        }
+
+        .landing-cta {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            width: 100%;
+            max-width: 300px;
+            animation: fadeInUp 0.8s ease-out 0.3s both;
+        }
+
+        .btn-primary, .btn-secondary {
+            padding: 1rem 2rem;
+            font-size: 1rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .btn-primary {
+            background: white;
+            color: var(--terracota);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .btn-primary:active {
+            transform: scale(0.98);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: white;
+            border: 2px solid rgba(255,255,255,0.3);
+        }
+
+        .btn-secondary:active {
+            background: rgba(255,255,255,0.1);
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* ==================== AUTH SCREEN ==================== */
+        .auth-screen {
+            min-height: 100vh;
+            background: var(--cream);
+            padding: 2rem;
+            display: none;
+            flex-direction: column;
+        }
+
+        .auth-screen.active {
+            display: flex;
+        }
+
+        .auth-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        .btn-back {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--cafe-dark);
+            padding: 0.5rem;
+        }
+
+        .auth-title {
+            font-size: 2rem;
+            font-weight: 900;
+            color: var(--cafe-dark);
+            margin-bottom: 0.5rem;
+        }
+
+        .auth-subtitle {
+            font-size: 0.95rem;
+            color: var(--sage);
+            margin-bottom: 2rem;
+        }
+
+        .auth-tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 2rem;
+            background: white;
+            padding: 0.5rem;
+            border-radius: 50px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 0.75rem;
+            border: none;
+            background: transparent;
+            border-radius: 50px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: var(--cafe-dark);
+        }
+
+        .tab-btn.active {
+            background: var(--terracota);
+            color: white;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            font-size: 0.9rem;
+            color: var(--cafe-dark);
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 1rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.3s;
+            background: white;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--terracota);
+        }
+
+        .btn-submit {
+            width: 100%;
+            padding: 1rem;
+            background: var(--terracota);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 1rem;
+            transition: all 0.3s;
+        }
+
+        .btn-submit:active {
+            transform: scale(0.98);
+        }
+
+        .btn-submit:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .error-message {
+            color: #e74c3c;
+            font-size: 0.85rem;
+            margin-top: 0.5rem;
+        }
+
+        .success-message {
+            color: #27ae60;
+            font-size: 0.85rem;
+            margin-top: 0.5rem;
+        }
+
+        /* ==================== MAIN APP ==================== */
+        .app-container {
+            display: none;
+            min-height: 100vh;
+            padding-bottom: 80px;
+        }
+
+        .app-container.active {
+            display: block;
+        }
+
+        /* Bottom Navigation */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            display: flex;
+            justify-content: space-around;
+            padding: 0.75rem 0;
+            box-shadow: 0 -5px 20px rgba(0,0,0,0.1);
+            z-index: 1000;
+            border-top: 1px solid #f0f0f0;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 0.5rem;
+            color: #999;
+            text-decoration: none;
+            flex: 1;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .nav-item.active {
+            color: var(--terracota);
+        }
+
+        .nav-item i {
+            font-size: 1.5rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .nav-item span {
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+
+        /* Page Container */
+        .page {
+            display: none;
+            min-height: calc(100vh - 80px);
+            padding: 1rem;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* Header */
+        .page-header {
+            padding: 1rem 0 1.5rem 0;
+        }
+
+        .page-title {
+            font-size: 2rem;
+            font-weight: 900;
+            color: var(--cafe-dark);
+            margin-bottom: 0.5rem;
+        }
+
+        .page-subtitle {
+            color: var(--sage);
+            font-size: 0.95rem;
+        }
+
+        /* Map Page */
+        .map-filters-mobile {
+            display: flex;
+            gap: 0.5rem;
+            overflow-x: auto;
+            padding: 0.5rem 0 1rem 0;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+        }
+
+        .map-filters-mobile::-webkit-scrollbar {
+            display: none;
+        }
+
+        .filter-chip {
+            padding: 0.6rem 1.2rem;
+            background: white;
+            border: 2px solid var(--cafe-dark);
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .filter-chip.active {
+            background: var(--terracota);
+            color: white;
+            border-color: var(--terracota);
+        }
+
+        .map-view-mobile {
+            height: 400px;
+            background: #f0f4f8;
+            border-radius: 20px;
+            overflow: hidden;
+            margin-bottom: 1rem;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        /* Pin Card */
+        .pin-card {
+            background: white;
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .pin-card:active {
+            transform: scale(0.98);
+        }
+
+        .pin-card-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .pin-card-icon {
+            font-size: 3rem;
+            margin-right: 1rem;
+        }
+
+        .pin-card-info h3 {
+            font-size: 1.1rem;
+            margin-bottom: 0.3rem;
+        }
+
+        .pin-card-info p {
+            color: var(--sage);
+            font-size: 0.85rem;
+        }
+
+        .pin-card-description {
+            margin-bottom: 1rem;
+            color: var(--cafe-dark);
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        .pin-card-image {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 10px;
+            margin-bottom: 1rem;
+        }
+
+        .pin-card-actions {
+            display: flex;
+            gap: 1.5rem;
+            align-items: center;
+        }
+
+        .action-btn {
+            background: none;
+            border: none;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.95rem;
+            color: var(--sage);
+            cursor: pointer;
+            transition: all 0.3s;
+            padding: 0.5rem;
+        }
+
+        .action-btn.liked {
+            color: #e74c3c;
+        }
+
+        .action-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* Pin Detail Modal */
+        .pin-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.8);
+            z-index: 2000;
+            overflow-y: auto;
+            padding: 1rem;
+        }
+
+        .pin-modal.active {
+            display: block;
+        }
+
+        .pin-modal-content {
+            background: white;
+            border-radius: 20px;
+            max-width: 600px;
+            margin: 0 auto;
+            animation: slideUp 0.3s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(100px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .pin-modal-header {
+            position: relative;
+            padding: 1.5rem;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .pin-modal-close {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: rgba(0,0,0,0.5);
+            color: white;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+
+        .pin-modal-image {
+            width: 100%;
+            max-height: 400px;
+            object-fit: cover;
+        }
+
+        .pin-modal-body {
+            padding: 1.5rem;
+        }
+
+        .pin-modal-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .pin-modal-user {
+            color: var(--sage);
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+        }
+
+        .pin-modal-description {
+            margin-bottom: 1.5rem;
+            line-height: 1.6;
+        }
+
+        /* Comments Section */
+        .comments-section {
+            border-top: 1px solid #f0f0f0;
+            padding-top: 1.5rem;
+        }
+
+        .comments-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+        }
+
+        .comment {
+            padding: 1rem 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .comment-user {
+            font-weight: 600;
+            margin-bottom: 0.3rem;
+            font-size: 0.9rem;
+        }
+
+        .comment-text {
+            color: var(--cafe-dark);
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+
+        .comment-form {
+            margin-top: 1rem;
+        }
+
+        .comment-input {
+            width: 100%;
+            padding: 1rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.95rem;
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        /* Pasaporte Page */
+        .passport-cover-mobile {
+            background: linear-gradient(135deg, var(--cafe-dark), var(--terracota));
+            color: white;
+            border-radius: 20px;
+            padding: 2rem;
+            text-align: center;
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .passport-emblem-mobile {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+        }
+
+        .passport-points {
+            font-size: 3rem;
+            font-weight: 900;
+            margin: 1rem 0;
+        }
+
+        .passport-level {
+            font-size: 1rem;
+            opacity: 0.9;
+        }
+
+        /* Cities Grid */
+        .region-section-mobile {
+            margin-bottom: 2rem;
+        }
+
+        .region-title-mobile {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            color: var(--cafe-dark);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .cities-grid-mobile {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+        }
+
+        .city-card {
+            background: white;
+            border-radius: 15px;
+            padding: 1.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            position: relative;
+        }
+
+        .city-card.visited {
+            background: linear-gradient(135deg, var(--terracota), var(--sage));
+            color: white;
+        }
+
+        .city-icon {
+            font-size: 3rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .city-name {
+            font-weight: 700;
+            font-size: 1rem;
+            margin-bottom: 0.3rem;
+        }
+
+        .city-pins {
+            font-size: 0.8rem;
+            opacity: 0.8;
+        }
+
+        .city-stamp {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            font-size: 1.5rem;
+        }
+
+        /* Profile Page */
+        .profile-header {
+            background: linear-gradient(135deg, var(--terracota), var(--sage));
+            color: white;
+            border-radius: 20px;
+            padding: 2rem;
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .profile-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: white;
+            color: var(--terracota);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            font-weight: 900;
+            margin: 0 auto 1rem;
+        }
+
+        .profile-name {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .stats-grid-mobile {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-card-mobile {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .stat-number-mobile {
+            font-size: 2rem;
+            font-weight: 900;
+            color: var(--terracota);
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label-mobile {
+            font-size: 0.85rem;
+            color: var(--cafe-dark);
+        }
+
+        /* Create Page */
+        .form-container-mobile {
+            background: white;
+            border-radius: 15px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .form-group-mobile {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-select-mobile, .form-textarea-mobile {
+            width: 100%;
+            padding: 1rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-family: 'Inter', sans-serif;
+            font-size: 1rem;
+        }
+
+        .form-textarea-mobile {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .location-capture {
+            background: var(--sage);
+            color: white;
+            padding: 1rem;
+            border-radius: 12px;
+            text-align: center;
+            margin-bottom: 1rem;
+            cursor: pointer;
+        }
+
+        .location-capture i {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .image-upload-area {
+            border: 3px dashed var(--terracota);
+            border-radius: 12px;
+            padding: 2rem 1rem;
+            text-align: center;
+            cursor: pointer;
+            margin-bottom: 1rem;
+            transition: all 0.3s;
+        }
+
+        .image-upload-area:hover {
+            background: rgba(198, 123, 92, 0.05);
+        }
+
+        .image-upload-area i {
+            font-size: 3rem;
+            color: var(--terracota);
+            margin-bottom: 0.5rem;
+        }
+
+        .image-preview {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .preview-image {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+
+        /* Loading */
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%) translateY(200px);
+            background: var(--cafe-dark);
+            color: white;
+            padding: 1rem 2rem;
+            border-radius: 50px;
+            font-weight: 600;
+            z-index: 3000;
+            transition: transform 0.3s ease-out;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Custom Leaflet Markers */
+        .custom-marker-mobile {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 3px solid white;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+
+        .marker-monuments { background: #e74c3c; }
+        .marker-nature { background: #27ae60; }
+        .marker-cafes { background: #f39c12; }
+        .marker-nightlife { background: #9b59b6; }
+        .marker-museums { background: #3498db; }
+        .marker-curious { background: #e91e63; }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Like Animation */
+        @keyframes heartBeat {
+            0%, 100% { transform: scale(1); }
+            10%, 30% { transform: scale(0.9); }
+            20%, 40%, 60%, 80% { transform: scale(1.1); }
+            50%, 70% { transform: scale(1.05); }
+        }
+
+        .action-btn.liked i {
+            animation: heartBeat 0.8s ease-in-out;
+        }
+    </style>
+</head>
+<body>
+    <!-- ==================== LANDING PAGE ==================== -->
+    <div class="landing-page" id="landingPage">
+        <div class="landing-bg-pattern"></div>
+        <div class="landing-hero">
+            <div class="landing-logo">TRESESENTA</div>
+            <div class="landing-subtitle">MAPA 360</div>
+            <p class="landing-tagline">Descubre México a través de experiencias auténticas. Explora. Comparte. Gana.</p>
+            <div class="landing-cta">
+                <button class="btn-primary" onclick="showAuth('register')">Comenzar</button>
+                <button class="btn-secondary" onclick="showAuth('login')">Ya tengo cuenta</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== AUTH SCREEN ==================== -->
+    <div class="auth-screen" id="authScreen">
+        <div class="auth-header">
+            <button class="btn-back" onclick="backToLanding()">
+                <i class="fas fa-arrow-left"></i>
+            </button>
+        </div>
+
+        <div class="auth-title" id="authTitle">Bienvenido</div>
+        <div class="auth-subtitle" id="authSubtitle">Crea tu cuenta para comenzar</div>
+
+        <div class="auth-tabs">
+            <button class="tab-btn" id="tabLogin" onclick="switchAuthTab('login')">Iniciar Sesión</button>
+            <button class="tab-btn active" id="tabRegister" onclick="switchAuthTab('register')">Registrarse</button>
+        </div>
+
+        <!-- Login Form -->
+        <form id="loginForm" class="hidden">
+            <div class="form-group">
+                <label class="form-label">Email</label>
+                <input type="email" class="form-input" id="loginEmail" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Contraseña</label>
+                <input type="password" class="form-input" id="loginPassword" required>
+            </div>
+            <div id="loginError" class="error-message"></div>
+            <button type="submit" class="btn-submit">Entrar</button>
+        </form>
+
+        <!-- Register Form -->
+        <form id="registerForm">
+            <div class="form-group">
+                <label class="form-label">Nombre de usuario</label>
+                <input type="text" class="form-input" id="registerUsername" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Email</label>
+                <input type="email" class="form-input" id="registerEmail" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Nombre completo</label>
+                <input type="text" class="form-input" id="registerFullName">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Contraseña</label>
+                <input type="password" class="form-input" id="registerPassword" required>
+            </div>
+            <div id="registerError" class="error-message"></div>
+            <div id="registerSuccess" class="success-message"></div>
+            <button type="submit" class="btn-submit">Crear Cuenta</button>
+        </form>
+    </div>
+
+    <!-- ==================== MAIN APP ==================== -->
+    <div class="app-container" id="appContainer">
+        <!-- Map Page -->
+        <div class="page active" id="mapPage">
+            <div class="page-header">
+                <h1 class="page-title">🗺️ Explorar</h1>
+                <p class="page-subtitle">Descubre lugares auténticos</p>
+            </div>
+
+            <div class="map-filters-mobile" id="mapFilters">
+                <div class="filter-chip active" data-category="all">🌎 Todos</div>
+            </div>
+
+            <div class="map-view-mobile" id="mapView"></div>
+
+            <div id="pinsList"></div>
+        </div>
+
+        <!-- Pasaporte Page -->
+        <div class="page" id="passportPage">
+            <div class="passport-cover-mobile">
+                <div class="passport-emblem-mobile">🇲🇽</div>
+                <h2 style="font-size: 1.5rem; margin-bottom: 0.5rem;">PASAPORTE PA' DÓNDE</h2>
+
+                <!-- Progress Circle SVG -->
+                <div style="position: relative; width: 140px; height: 140px; margin: 1rem auto;">
+                    <svg width="140" height="140" style="transform: rotate(-90deg);">
+                        <circle cx="70" cy="70" r="60" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="10"/>
+                        <circle id="passportProgressCircle" cx="70" cy="70" r="60" fill="none" stroke="white" stroke-width="10"
+                                stroke-dasharray="377" stroke-dashoffset="377"
+                                stroke-linecap="round" style="transition: stroke-dashoffset 0.5s;"/>
+                    </svg>
+                    <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center;">
+                        <div style="font-size: 2.5rem; font-weight: 900;">
+                            <span id="visitedCitiesCount">0</span>/<span style="font-size: 1.5rem; opacity: 0.7;">32</span>
+                        </div>
+                    </div>
+                </div>
+                <p style="font-size: 0.9rem; opacity: 0.9;">Ciudades Visitadas</p>
+                <div class="passport-points" id="passportPoints" style="margin-top: 1rem;">0</div>
+                <div class="passport-level" id="passportLevel">Explorador Novato</div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div style="background: white; border-radius: 15px; padding: 1rem; margin-bottom: 1.5rem;">
+                <div style="width: 100%; height: 25px; background: var(--cream); border-radius: 12px; overflow: hidden;">
+                    <div id="citiesProgressBar" style="height: 100%; background: linear-gradient(90deg, var(--terracota), var(--sage)); display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 0.85rem; width: 0%; transition: width 0.5s;">
+                        0% de México
+                    </div>
+                </div>
+            </div>
+
+            <div id="citiesContainer"></div>
+        </div>
+
+        <!-- Create Page -->
+        <div class="page" id="createPage">
+            <div class="page-header">
+                <h1 class="page-title">📸 Crear Pin</h1>
+                <p class="page-subtitle">Comparte tu experiencia</p>
+            </div>
+
+            <div class="form-container-mobile">
+                <form id="createPinForm">
+                    <div class="location-capture" onclick="getLocation()">
+                        <i class="fas fa-map-marker-alt"></i>
+                        <div style="font-weight: 600; margin-top: 0.5rem;">Capturar Ubicación</div>
+                        <div id="locationStatus" style="font-size: 0.85rem; margin-top: 0.5rem; opacity: 0.9;">Toca para usar GPS</div>
+                    </div>
+
+                    <div class="image-upload-area" onclick="document.getElementById('imageInput').click()">
+                        <i class="fas fa-camera"></i>
+                        <div style="font-weight: 600; margin-top: 0.5rem;">Agregar Fotos</div>
+                        <div style="font-size: 0.85rem; margin-top: 0.3rem; opacity: 0.7;">Máximo 5 imágenes</div>
+                        <input type="file" id="imageInput" accept="image/*" multiple style="display: none;">
+                    </div>
+                    <div id="imagePreview" class="image-preview"></div>
+
+                    <div class="form-group-mobile">
+                        <label class="form-label">📍 Nombre del Lugar</label>
+                        <input type="text" class="form-input" id="createTitle" placeholder="Ej: Café Negro" required>
+                    </div>
+
+                    <div class="form-group-mobile">
+                        <label class="form-label">🏷️ Categoría</label>
+                        <select class="form-select-mobile" id="createCategory" required>
+                            <option value="">Selecciona</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group-mobile">
+                        <label class="form-label">👟 Modelo TRESESENTA</label>
+                        <select class="form-select-mobile" id="createShoeModel" required>
+                            <option value="">¿Con qué tenis fuiste?</option>
+                            <option value="dama-beige">Dama Beige</option>
+                            <option value="caballero-negro">Caballero Negro</option>
+                            <option value="urbano-gris">Urbano Gris</option>
+                            <option value="clasico-blanco">Clásico Blanco</option>
+                            <option value="runner-azul">Runner Azul</option>
+                            <option value="outdoor-verde">Outdoor Verde</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group-mobile">
+                        <label class="form-label">✍️ Tu Experiencia</label>
+                        <textarea class="form-textarea-mobile" id="createDescription" placeholder="Comparte tu historia..." required></textarea>
+                    </div>
+
+                    <input type="hidden" id="createLat">
+                    <input type="hidden" id="createLng">
+                    <input type="hidden" id="createCity">
+
+                    <button type="submit" class="btn-submit">Publicar +20 Puntos 🎉</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Rutas Page -->
+        <div class="page" id="routesPage">
+            <div class="page-header">
+                <h1 class="page-title">🗺️ Rutas</h1>
+                <p class="page-subtitle">Experiencias curadas para descubrir México</p>
+            </div>
+
+            <div style="background: white; border-radius: 15px; padding: 1.5rem; margin-bottom: 1.5rem;">
+                <div style="background: linear-gradient(135deg, var(--terracota), var(--sage)); height: 150px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 4rem; margin-bottom: 1rem;">🌮</div>
+                <h3 style="font-size: 1.3rem; font-weight: 700; margin-bottom: 0.5rem;">Ruta del Mezcal - Oaxaca</h3>
+                <p style="color: var(--sage); margin-bottom: 1rem; line-height: 1.6;">Explora la tradición del mezcal en Oaxaca visitando palenques ancestrales</p>
+                <div style="display: flex; justify-content: space-around; padding-top: 1rem; border-top: 2px solid var(--cream);">
+                    <div style="text-align: center;">
+                        <div style="font-size: 1.5rem; font-weight: 700; color: var(--terracota);">5</div>
+                        <div style="font-size: 0.75rem; color: var(--sage);">Lugares</div>
+                    </div>
+                    <div style="text-align: center;">
+                        <div style="font-size: 1.5rem; font-weight: 700; color: var(--terracota);">500</div>
+                        <div style="font-size: 0.75rem; color: var(--sage);">Puntos</div>
+                    </div>
+                    <div style="text-align: center;">
+                        <div style="font-size: 1.5rem; font-weight: 700; color: var(--terracota);">234</div>
+                        <div style="font-size: 0.75rem; color: var(--sage);">Completadas</div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="background: white; border-radius: 15px; padding: 1.5rem; margin-bottom: 1.5rem;">
+                <div style="background: linear-gradient(135deg, var(--cafe-dark), var(--terracota)); height: 150px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 4rem; margin-bottom: 1rem;">☕</div>
+                <h3 style="font-size: 1.3rem; font-weight: 700; margin-bottom: 0.5rem;">Cafés Hipster CDMX</h3>
+                <p style="color: var(--sage); margin-bottom: 1rem; line-height: 1.6;">Los 5 cafés más cool de la Ciudad de México</p>
+                <div style="display: flex; justify-content: space-around; padding-top: 1rem; border-top: 2px solid var(--cream);">
+                    <div style="text-align: center;">
+                        <div style="font-size: 1.5rem; font-weight: 700; color: var(--terracota);">5</div>
+                        <div style="font-size: 0.75rem; color: var(--sage);">Lugares</div>
+                    </div>
+                    <div style="text-align: center;">
+                        <div style="font-size: 1.5rem; font-weight: 700; color: var(--terracota);">300</div>
+                        <div style="font-size: 0.75rem; color: var(--sage);">Puntos</div>
+                    </div>
+                    <div style="text-align: center;">
+                        <div style="font-size: 1.5rem; font-weight: 700; color: var(--terracota);">567</div>
+                        <div style="font-size: 0.75rem; color: var(--sage);">Completadas</div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="background: white; border-radius: 15px; padding: 1.5rem; margin-bottom: 1.5rem;">
+                <div style="background: linear-gradient(135deg, var(--sage), #27ae60); height: 150px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 4rem; margin-bottom: 1rem;">🏔️</div>
+                <h3 style="font-size: 1.3rem; font-weight: 700; margin-bottom: 0.5rem;">Naturaleza Jalisco</h3>
+                <p style="color: var(--sage); margin-bottom: 1rem; line-height: 1.6;">Descubre los paisajes más impresionantes de Jalisco</p>
+                <div style="display: flex; justify-content: space-around; padding-top: 1rem; border-top: 2px solid var(--cream);">
+                    <div style="text-align: center;">
+                        <div style="font-size: 1.5rem; font-weight: 700; color: var(--terracota);">8</div>
+                        <div style="font-size: 0.75rem; color: var(--sage);">Lugares</div>
+                    </div>
+                    <div style="text-align: center;">
+                        <div style="font-size: 1.5rem; font-weight: 700; color: var(--terracota);">800</div>
+                        <div style="font-size: 0.75rem; color: var(--sage);">Puntos</div>
+                    </div>
+                    <div style="text-align: center;">
+                        <div style="font-size: 1.5rem; font-weight: 700; color: var(--terracota);">189</div>
+                        <div style="font-size: 0.75rem; color: var(--sage);">Completadas</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Profile Page -->
+        <div class="page" id="profilePage">
+            <div class="profile-header">
+                <div class="profile-avatar" id="profileAvatar">U</div>
+                <div class="profile-name" id="profileName">Usuario</div>
+                <div class="profile-level" id="profileLevelText">⭐ Explorador Novato</div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div style="background: white; border-radius: 15px; padding: 1.5rem; margin-bottom: 1.5rem;">
+                <div style="text-align: center; margin-bottom: 1.5rem;">
+                    <div style="font-size: 3rem; font-weight: 900; color: var(--terracota);" id="profilePoints">0</div>
+                    <div style="font-size: 1rem; color: var(--sage);">Puntos Pa' Dónde</div>
+                </div>
+                <div style="width: 100%; height: 30px; background: var(--cream); border-radius: 15px; overflow: hidden; margin-bottom: 0.5rem;">
+                    <div id="levelProgressBar" style="height: 100%; background: linear-gradient(90deg, var(--terracota), var(--sage)); display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 0.9rem; width: 0%; transition: width 0.5s;">
+                        0% → Nivel 1
+                    </div>
+                </div>
+                <div style="text-align: center; font-size: 0.85rem; color: var(--sage);">
+                    <span id="nextLevelPoints">100</span> puntos para <strong id="nextLevelName">⭐⭐ Viajero Urbano</strong>
+                </div>
+            </div>
+
+            <div class="stats-grid-mobile">
+                <div class="stat-card-mobile">
+                    <div class="stat-number-mobile" id="statPins">0</div>
+                    <div class="stat-label-mobile">📍 Pins</div>
+                </div>
+                <div class="stat-card-mobile">
+                    <div class="stat-number-mobile" id="statCities">0</div>
+                    <div class="stat-label-mobile">🏙️ Ciudades</div>
+                </div>
+                <div class="stat-card-mobile">
+                    <div class="stat-number-mobile" id="statRank">-</div>
+                    <div class="stat-label-mobile">🏆 Ranking</div>
+                </div>
+                <div class="stat-card-mobile">
+                    <div class="stat-number-mobile" id="statStreak">0</div>
+                    <div class="stat-label-mobile">🔥 Racha</div>
+                </div>
+            </div>
+
+            <!-- Badges Section -->
+            <div style="background: white; border-radius: 15px; padding: 1.5rem; margin-bottom: 1.5rem;">
+                <h3 style="font-size: 1.3rem; font-weight: 700; margin-bottom: 1rem; text-align: center;">🏆 Tus Logros</h3>
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem;" id="badgesGrid">
+                    <!-- Historiador Badge -->
+                    <div class="badge-item locked" title="Historiador: Visita 5 museos" data-unlocked="false">
+                        <div style="aspect-ratio: 1; background: #ddd; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0.5rem; position: relative;">
+                            <div style="font-size: 2rem;">🔒</div>
+                            <div style="font-size: 0.65rem; text-align: center; font-weight: 600; margin-top: 0.3rem;">Historiador</div>
+                        </div>
+                    </div>
+                    <!-- Catador Badge -->
+                    <div class="badge-item locked" title="Catador: Visita 10 cafés" data-unlocked="false">
+                        <div style="aspect-ratio: 1; background: #ddd; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0.5rem;">
+                            <div style="font-size: 2rem;">🔒</div>
+                            <div style="font-size: 0.65rem; text-align: center; font-weight: 600; margin-top: 0.3rem;">Catador</div>
+                        </div>
+                    </div>
+                    <!-- Raíces Badge -->
+                    <div class="badge-item locked" title="Raíces: Explora 5 lugares de naturaleza" data-unlocked="false">
+                        <div style="aspect-ratio: 1; background: #ddd; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0.5rem;">
+                            <div style="font-size: 2rem;">🔒</div>
+                            <div style="font-size: 0.65rem; text-align: center; font-weight: 600; margin-top: 0.3rem;">Raíces</div>
+                        </div>
+                    </div>
+                    <!-- Artista Badge -->
+                    <div class="badge-item locked" title="Artista: Visita 3 galerías o museos de arte" data-unlocked="false">
+                        <div style="aspect-ratio: 1; background: #ddd; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0.5rem;">
+                            <div style="font-size: 2rem;">🔒</div>
+                            <div style="font-size: 0.65rem; text-align: center; font-weight: 600; margin-top: 0.3rem;">Artista</div>
+                        </div>
+                    </div>
+                    <!-- Foodie Badge -->
+                    <div class="badge-item locked" title="Foodie: Descubre 15 lugares de comida" data-unlocked="false">
+                        <div style="aspect-ratio: 1; background: #ddd; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0.5rem;">
+                            <div style="font-size: 2rem;">🔒</div>
+                            <div style="font-size: 0.65rem; text-align: center; font-weight: 600; margin-top: 0.3rem;">Foodie</div>
+                        </div>
+                    </div>
+                    <!-- Nocturno Badge -->
+                    <div class="badge-item locked" title="Nocturno: Visita 8 lugares de nightlife" data-unlocked="false">
+                        <div style="aspect-ratio: 1; background: #ddd; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0.5rem;">
+                            <div style="font-size: 2rem;">🔒</div>
+                            <div style="font-size: 0.65rem; text-align: center; font-weight: 600; margin-top: 0.3rem;">Nocturno</div>
+                        </div>
+                    </div>
+                    <!-- Atlas Badge -->
+                    <div class="badge-item locked" title="Atlas: Visita 15 ciudades diferentes" data-unlocked="false">
+                        <div style="aspect-ratio: 1; background: #ddd; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0.5rem;">
+                            <div style="font-size: 2rem;">🔒</div>
+                            <div style="font-size: 0.65rem; text-align: center; font-weight: 600; margin-top: 0.3rem;">Atlas</div>
+                        </div>
+                    </div>
+                    <!-- Global Badge -->
+                    <div class="badge-item locked" title="Global: Completa 3 rutas enteras" data-unlocked="false">
+                        <div style="aspect-ratio: 1; background: #ddd; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0.5rem;">
+                            <div style="font-size: 2rem;">🔒</div>
+                            <div style="font-size: 0.65rem; text-align: center; font-weight: 600; margin-top: 0.3rem;">Global</div>
+                        </div>
+                    </div>
+                    <!-- Leyenda Badge -->
+                    <div class="badge-item locked" title="Leyenda: Alcanza 10,000 puntos" data-unlocked="false">
+                        <div style="aspect-ratio: 1; background: #ddd; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0.5rem;">
+                            <div style="font-size: 2rem;">🔒</div>
+                            <div style="font-size: 0.65rem; text-align: center; font-weight: 600; margin-top: 0.3rem;">Leyenda</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <button class="btn-submit" onclick="logout()" style="background: #e74c3c;">Cerrar Sesión</button>
+        </div>
+
+        <!-- Bottom Navigation -->
+        <nav class="bottom-nav">
+            <a class="nav-item active" data-page="mapPage" onclick="navigateTo('mapPage')">
+                <i class="fas fa-map-marked-alt"></i>
+                <span>Mapa</span>
+            </a>
+            <a class="nav-item" data-page="passportPage" onclick="navigateTo('passportPage')">
+                <i class="fas fa-passport"></i>
+                <span>Pasaporte</span>
+            </a>
+            <a class="nav-item" data-page="createPage" onclick="navigateTo('createPage')">
+                <i class="fas fa-plus-circle"></i>
+                <span>Crear</span>
+            </a>
+            <a class="nav-item" data-page="routesPage" onclick="navigateTo('routesPage')">
+                <i class="fas fa-route"></i>
+                <span>Rutas</span>
+            </a>
+            <a class="nav-item" data-page="profilePage" onclick="navigateTo('profilePage')">
+                <i class="fas fa-user-circle"></i>
+                <span>Perfil</span>
+            </a>
+        </nav>
+    </div>
+
+    <!-- Pin Detail Modal -->
+    <div class="pin-modal" id="pinModal">
+        <div class="pin-modal-content">
+            <div class="pin-modal-header">
+                <button class="pin-modal-close" onclick="closePinModal()">✕</button>
+            </div>
+            <img id="modalPinImage" class="pin-modal-image" style="display: none;">
+            <div class="pin-modal-body">
+                <h2 class="pin-modal-title" id="modalPinTitle"></h2>
+                <p class="pin-modal-user" id="modalPinUser"></p>
+                <p class="pin-modal-description" id="modalPinDescription"></p>
+
+                <div class="pin-card-actions" style="margin-bottom: 1.5rem;">
+                    <button class="action-btn" id="modalLikeBtn">
+                        <i class="far fa-heart"></i>
+                        <span id="modalLikes">0</span>
+                    </button>
+                    <button class="action-btn">
+                        <i class="far fa-comment"></i>
+                        <span id="modalCommentsCount">0</span>
+                    </button>
+                </div>
+
+                <!-- Comments Section -->
+                <div class="comments-section">
+                    <h3 class="comments-title">Comentarios</h3>
+                    <div id="commentsList"></div>
+
+                    <form class="comment-form" id="commentForm">
+                        <textarea class="comment-input" id="commentInput" placeholder="Escribe un comentario..." required></textarea>
+                        <button type="submit" class="btn-submit" style="margin-top: 0.5rem;">Comentar</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        // ==================== CONFIG ====================
+        const API_URL = 'http://localhost:3000/api';
+        let userToken = localStorage.getItem('token');
+        let currentUser = null;
+        let map = null;
+        let markersLayer = null;
+        let categories = [];
+        let cities = [];
+        let currentLocation = null;
+        let selectedImages = [];
+        let currentPinId = null;
+
+        // ==================== INIT ====================
+        async function init() {
+            if (userToken) {
+                try {
+                    await loadCurrentUser();
+                    showApp();
+                } catch (error) {
+                    console.error('Error loading user:', error);
+                    localStorage.removeItem('token');
+                    userToken = null;
+                }
+            }
+        }
+
+        // ==================== NAVIGATION ====================
+        function showAuth(type) {
+            document.getElementById('landingPage').style.display = 'none';
+            document.getElementById('authScreen').classList.add('active');
+            switchAuthTab(type);
+        }
+
+        function backToLanding() {
+            document.getElementById('authScreen').classList.remove('active');
+            document.getElementById('landingPage').style.display = 'flex';
+        }
+
+        function switchAuthTab(type) {
+            const tabLogin = document.getElementById('tabLogin');
+            const tabRegister = document.getElementById('tabRegister');
+            const loginForm = document.getElementById('loginForm');
+            const registerForm = document.getElementById('registerForm');
+            const authTitle = document.getElementById('authTitle');
+            const authSubtitle = document.getElementById('authSubtitle');
+
+            if (type === 'login') {
+                tabLogin.classList.add('active');
+                tabRegister.classList.remove('active');
+                loginForm.classList.remove('hidden');
+                registerForm.classList.add('hidden');
+                authTitle.textContent = 'Bienvenido de nuevo';
+                authSubtitle.textContent = 'Inicia sesión para continuar';
+            } else {
+                tabRegister.classList.add('active');
+                tabLogin.classList.remove('active');
+                registerForm.classList.remove('hidden');
+                loginForm.classList.add('hidden');
+                authTitle.textContent = 'Crea tu cuenta';
+                authSubtitle.textContent = 'Únete a la comunidad de exploradores';
+            }
+        }
+
+        async function showApp() {
+            document.getElementById('landingPage').style.display = 'none';
+            document.getElementById('authScreen').classList.remove('active');
+            document.getElementById('appContainer').classList.add('active');
+
+            await loadCategories();
+            await loadCities();
+            initMap();
+            await loadPins();
+            updateProfile();
+        }
+
+        function navigateTo(pageId) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.querySelector(`[data-page="${pageId}"]`).classList.add('active');
+
+            if (pageId === 'mapPage' && map) {
+                setTimeout(() => map.invalidateSize(), 100);
+            }
+        }
+
+        // ==================== AUTH ====================
+        async function loadCurrentUser() {
+            const response = await fetch(`${API_URL}/auth/me`, {
+                headers: { 'Authorization': `Bearer ${userToken}` }
+            });
+
+            if (!response.ok) throw new Error('Failed to load user');
+
+            const data = await response.json();
+            currentUser = data.user;
+        }
+
+        // Login
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            const errorDiv = document.getElementById('loginError');
+            const submitBtn = e.target.querySelector('.btn-submit');
+
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="loading-spinner"></span>';
+
+            try {
+                const response = await fetch(`${API_URL}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    errorDiv.textContent = data.error || 'Error al iniciar sesión';
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Entrar';
+                    return;
+                }
+
+                localStorage.setItem('token', data.token);
+                userToken = data.token;
+                currentUser = data.user;
+
+                showToast('¡Bienvenido de nuevo! 🎉');
+                await showApp();
+
+            } catch (error) {
+                console.error('Login error:', error);
+                errorDiv.textContent = 'Error de conexión';
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Entrar';
+            }
+        });
+
+        // Register
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('registerUsername').value;
+            const email = document.getElementById('registerEmail').value;
+            const password = document.getElementById('registerPassword').value;
+            const full_name = document.getElementById('registerFullName').value;
+            const errorDiv = document.getElementById('registerError');
+            const successDiv = document.getElementById('registerSuccess');
+            const submitBtn = e.target.querySelector('.btn-submit');
+
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="loading-spinner"></span>';
+
+            try {
+                const response = await fetch(`${API_URL}/auth/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, email, password, full_name })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    errorDiv.textContent = data.error || 'Error al registrarse';
+                    successDiv.textContent = '';
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Crear Cuenta';
+                    return;
+                }
+
+                localStorage.setItem('token', data.token);
+                userToken = data.token;
+                currentUser = data.user;
+
+                showToast('¡Cuenta creada! Bienvenido 🎉');
+                await showApp();
+
+            } catch (error) {
+                console.error('Register error:', error);
+                errorDiv.textContent = 'Error de conexión';
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Crear Cuenta';
+            }
+        });
+
+        function logout() {
+            localStorage.removeItem('token');
+            userToken = null;
+            currentUser = null;
+            window.location.reload();
+        }
+
+        // ==================== DATA LOADING ====================
+        async function loadCategories() {
+            try {
+                const response = await fetch(`${API_URL}/categories`);
+                const data = await response.json();
+                categories = data.categories;
+
+                const filtersDiv = document.getElementById('mapFilters');
+                const selectElement = document.getElementById('createCategory');
+
+                categories.forEach(cat => {
+                    const chip = document.createElement('div');
+                    chip.className = 'filter-chip';
+                    chip.setAttribute('data-category', cat.name);
+                    chip.textContent = `${cat.emoji} ${cat.name_es}`;
+                    chip.onclick = () => filterByCategory(cat.name);
+                    filtersDiv.appendChild(chip);
+
+                    const option = document.createElement('option');
+                    option.value = cat.id;
+                    option.textContent = `${cat.emoji} ${cat.name_es}`;
+                    selectElement.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Error loading categories:', error);
+            }
+        }
+
+        async function loadCities() {
+            try {
+                const headers = {};
+                if (userToken) headers['Authorization'] = `Bearer ${userToken}`;
+
+                const response = await fetch(`${API_URL}/cities`, { headers });
+                const data = await response.json();
+                cities = data.cities;
+
+                renderCities();
+            } catch (error) {
+                console.error('Error loading cities:', error);
+            }
+        }
+
+        function renderCities() {
+            const container = document.getElementById('citiesContainer');
+            container.innerHTML = '';
+
+            // Group by region
+            const regions = {};
+            cities.forEach(city => {
+                if (!regions[city.region]) regions[city.region] = [];
+                regions[city.region].push(city);
+            });
+
+            Object.keys(regions).forEach(region => {
+                const section = document.createElement('div');
+                section.className = 'region-section-mobile';
+                section.innerHTML = `
+                    <h3 class="region-title-mobile">${region}</h3>
+                    <div class="cities-grid-mobile" id="region-${region}"></div>
+                `;
+                container.appendChild(section);
+
+                const grid = section.querySelector('.cities-grid-mobile');
+                regions[region].forEach(city => {
+                    const card = document.createElement('div');
+                    card.className = `city-card ${city.visited ? 'visited' : ''}`;
+                    card.innerHTML = `
+                        ${city.visited ? '<div class="city-stamp">✓</div>' : ''}
+                        <div class="city-icon">${city.emoji}</div>
+                        <div class="city-name">${city.name}</div>
+                        <div class="city-pins">${city.user_pins_count || 0} pins</div>
+                    `;
+                    grid.appendChild(card);
+                });
+            });
+        }
+
+        // ==================== MAP ====================
+        function initMap() {
+            if (map) return;
+
+            map = L.map('mapView', {
+                zoomControl: true,
+                scrollWheelZoom: true
+            }).setView([20.6767, -103.3475], 13);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap',
+                maxZoom: 19,
+            }).addTo(map);
+
+            markersLayer = L.layerGroup().addTo(map);
+
+            setTimeout(() => map.invalidateSize(), 100);
+        }
+
+        async function loadPins(category = null) {
+            try {
+                let url = `${API_URL}/pins?limit=100`;
+                if (category) url += `&category=${category}`;
+
+                const headers = {};
+                if (userToken) headers['Authorization'] = `Bearer ${userToken}`;
+
+                const response = await fetch(url, { headers });
+                const data = await response.json();
+
+                markersLayer.clearLayers();
+                const pinsList = document.getElementById('pinsList');
+                pinsList.innerHTML = '';
+
+                data.pins.forEach(pin => {
+                    addPinToMap(pin);
+                    addPinToList(pin);
+                });
+
+            } catch (error) {
+                console.error('Error loading pins:', error);
+            }
+        }
+
+        function addPinToMap(pin) {
+            const categoryClass = getCategoryClass(pin.category_name);
+            const icon = L.divIcon({
+                className: 'custom-div-icon',
+                html: `<div class="custom-marker-mobile marker-${categoryClass}">${pin.category_emoji || '📍'}</div>`,
+                iconSize: [40, 40],
+                iconAnchor: [20, 20],
+                popupAnchor: [0, -20]
+            });
+
+            const marker = L.marker([pin.latitude, pin.longitude], { icon: icon });
+
+            marker.on('click', () => showPinDetail(pin.id));
+            markersLayer.addLayer(marker);
+        }
+
+        function addPinToList(pin) {
+            const card = document.createElement('div');
+            card.className = 'pin-card';
+            card.onclick = () => showPinDetail(pin.id);
+
+            let cardHTML = `
+                <div class="pin-card-header">
+                    <div class="pin-card-icon">${pin.category_emoji || '📍'}</div>
+                    <div class="pin-card-info">
+                        <h3>${pin.title}</h3>
+                        <p>👤 @${pin.username}</p>
+                    </div>
+                </div>
+            `;
+
+            if (pin.image_urls && pin.image_urls.length > 0) {
+                cardHTML += `<img src="${pin.image_urls[0]}" class="pin-card-image">`;
+            }
+
+            cardHTML += `
+                <div class="pin-card-description">${pin.description}</div>
+                <div class="pin-card-actions">
+                    <button class="action-btn ${pin.liked_by_user ? 'liked' : ''}" onclick="event.stopPropagation(); toggleLike(${pin.id}, this)">
+                        <i class="${pin.liked_by_user ? 'fas' : 'far'} fa-heart"></i>
+                        <span>${pin.likes_count}</span>
+                    </button>
+                    <button class="action-btn">
+                        <i class="far fa-comment"></i>
+                        <span>${pin.comments_count}</span>
+                    </button>
+                    <button class="action-btn">
+                        <i class="far fa-share-square"></i>
+                    </button>
+                </div>
+            `;
+
+            card.innerHTML = cardHTML;
+            document.getElementById('pinsList').appendChild(card);
+        }
+
+        function getCategoryClass(categoryName) {
+            const mapping = {
+                'monuments': 'monuments',
+                'nature': 'nature',
+                'cafes': 'cafes',
+                'nightlife': 'nightlife',
+                'museums': 'museums',
+                'curious': 'curious'
+            };
+            return mapping[categoryName] || 'curious';
+        }
+
+        function filterByCategory(category) {
+            document.querySelectorAll('.filter-chip').forEach(chip => {
+                chip.classList.remove('active');
+                if (chip.getAttribute('data-category') === category || (category === 'all' && chip.getAttribute('data-category') === 'all')) {
+                    chip.classList.add('active');
+                }
+            });
+
+            if (category === 'all') {
+                loadPins();
+            } else {
+                loadPins(category);
+            }
+        }
+
+        // ==================== PIN DETAIL ====================
+        async function showPinDetail(pinId) {
+            try {
+                const headers = {};
+                if (userToken) headers['Authorization'] = `Bearer ${userToken}`;
+
+                const response = await fetch(`${API_URL}/pins/${pinId}`, { headers });
+                const data = await response.json();
+                const pin = data.pin;
+
+                currentPinId = pinId;
+
+                document.getElementById('modalPinTitle').textContent = pin.title;
+                document.getElementById('modalPinUser').textContent = `👤 @${pin.username}`;
+                document.getElementById('modalPinDescription').textContent = pin.description;
+                document.getElementById('modalLikes').textContent = pin.likes_count;
+                document.getElementById('modalCommentsCount').textContent = pin.comments_count;
+
+                const likeBtn = document.getElementById('modalLikeBtn');
+                likeBtn.className = `action-btn ${pin.liked_by_user ? 'liked' : ''}`;
+                likeBtn.querySelector('i').className = `${pin.liked_by_user ? 'fas' : 'far'} fa-heart`;
+                likeBtn.onclick = () => toggleLike(pinId, likeBtn);
+
+                const imageEl = document.getElementById('modalPinImage');
+                if (pin.image_urls && pin.image_urls.length > 0) {
+                    imageEl.src = pin.image_urls[0];
+                    imageEl.style.display = 'block';
+                } else {
+                    imageEl.style.display = 'none';
+                }
+
+                await loadComments(pinId);
+
+                document.getElementById('pinModal').classList.add('active');
+            } catch (error) {
+                console.error('Error loading pin detail:', error);
+                showToast('Error al cargar pin');
+            }
+        }
+
+        function closePinModal() {
+            document.getElementById('pinModal').classList.remove('active');
+            currentPinId = null;
+        }
+
+        // ==================== LIKES ====================
+        async function toggleLike(pinId, btnElement) {
+            if (!userToken) {
+                showToast('Debes iniciar sesión para dar like');
+                return;
+            }
+
+            const isLiked = btnElement.classList.contains('liked');
+
+            try {
+                const method = isLiked ? 'DELETE' : 'POST';
+                const response = await fetch(`${API_URL}/pins/${pinId}/like`, {
+                    method,
+                    headers: {
+                        'Authorization': `Bearer ${userToken}`
+                    }
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    btnElement.classList.toggle('liked');
+                    const icon = btnElement.querySelector('i');
+                    icon.className = isLiked ? 'far fa-heart' : 'fas fa-heart';
+
+                    const countSpan = btnElement.querySelector('span');
+                    const currentCount = parseInt(countSpan.textContent);
+                    countSpan.textContent = isLiked ? currentCount - 1 : currentCount + 1;
+
+                    if (!isLiked) {
+                        showToast(data.message);
+                        await loadCurrentUser();
+                        updateProfile();
+                    }
+
+                    // Update modal if open
+                    if (currentPinId === pinId) {
+                        document.getElementById('modalLikes').textContent = countSpan.textContent;
+                    }
+                } else {
+                    showToast(data.error);
+                }
+            } catch (error) {
+                console.error('Error toggling like:', error);
+                showToast('Error al dar like');
+            }
+        }
+
+        // ==================== COMMENTS ====================
+        async function loadComments(pinId) {
+            try {
+                const response = await fetch(`${API_URL}/pins/${pinId}/comments`);
+                const data = await response.json();
+
+                const commentsList = document.getElementById('commentsList');
+                commentsList.innerHTML = '';
+
+                if (data.comments.length === 0) {
+                    commentsList.innerHTML = '<p style="color: #999; font-size: 0.9rem;">Sé el primero en comentar</p>';
+                    return;
+                }
+
+                data.comments.forEach(comment => {
+                    const commentDiv = document.createElement('div');
+                    commentDiv.className = 'comment';
+                    commentDiv.innerHTML = `
+                        <div class="comment-user">@${comment.username}</div>
+                        <div class="comment-text">${comment.content}</div>
+                    `;
+                    commentsList.appendChild(commentDiv);
+                });
+            } catch (error) {
+                console.error('Error loading comments:', error);
+            }
+        }
+
+        document.getElementById('commentForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            if (!userToken) {
+                showToast('Debes iniciar sesión para comentar');
+                return;
+            }
+
+            const content = document.getElementById('commentInput').value;
+            const submitBtn = e.target.querySelector('.btn-submit');
+
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="loading-spinner"></span>';
+
+            try {
+                const response = await fetch(`${API_URL}/pins/${currentPinId}/comments`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${userToken}`
+                    },
+                    body: JSON.stringify({ content })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    document.getElementById('commentInput').value = '';
+                    await loadComments(currentPinId);
+                    showToast('Comentario agregado');
+
+                    // Update comment count
+                    const currentCount = parseInt(document.getElementById('modalCommentsCount').textContent);
+                    document.getElementById('modalCommentsCount').textContent = currentCount + 1;
+                } else {
+                    showToast(data.error || 'Error al comentar');
+                }
+            } catch (error) {
+                console.error('Error posting comment:', error);
+                showToast('Error al comentar');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Comentar';
+            }
+        });
+
+        // ==================== CREATE PIN ====================
+        function getLocation() {
+            if (!navigator.geolocation) {
+                showToast('Tu dispositivo no soporta geolocalización');
+                return;
+            }
+
+            document.getElementById('locationStatus').textContent = 'Obteniendo ubicación...';
+
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    currentLocation = {
+                        lat: position.coords.latitude,
+                        lng: position.coords.longitude
+                    };
+
+                    document.getElementById('createLat').value = currentLocation.lat;
+                    document.getElementById('createLng').value = currentLocation.lng;
+                    document.getElementById('locationStatus').textContent = `✓ Ubicación capturada (${currentLocation.lat.toFixed(4)}, ${currentLocation.lng.toFixed(4)})`;
+                },
+                (error) => {
+                    showToast('Error al obtener ubicación');
+                    document.getElementById('locationStatus').textContent = 'Error - Intenta de nuevo';
+                }
+            );
+        }
+
+        // Handle image selection
+        document.getElementById('imageInput').addEventListener('change', function(e) {
+            selectedImages = Array.from(e.target.files).slice(0, 5);
+            displayImagePreviews();
+        });
+
+        function displayImagePreviews() {
+            const previewDiv = document.getElementById('imagePreview');
+            previewDiv.innerHTML = '';
+
+            selectedImages.forEach((file, index) => {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = document.createElement('img');
+                    img.src = e.target.result;
+                    img.className = 'preview-image';
+                    previewDiv.appendChild(img);
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        document.getElementById('createPinForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const title = document.getElementById('createTitle').value;
+            const category_id = parseInt(document.getElementById('createCategory').value);
+            const description = document.getElementById('createDescription').value;
+            const latitude = parseFloat(document.getElementById('createLat').value);
+            const longitude = parseFloat(document.getElementById('createLng').value);
+
+            if (!latitude || !longitude) {
+                showToast('Por favor captura tu ubicación primero');
+                return;
+            }
+
+            const submitBtn = e.target.querySelector('.btn-submit');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="loading-spinner"></span>';
+
+            try {
+                let imageUrls = [];
+
+                // Upload images first if any
+                if (selectedImages.length > 0) {
+                    const formData = new FormData();
+                    selectedImages.forEach(file => {
+                        formData.append('images', file);
+                    });
+
+                    const uploadResponse = await fetch(`${API_URL}/upload/images`, {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${userToken}`
+                        },
+                        body: formData
+                    });
+
+                    if (uploadResponse.ok) {
+                        const uploadData = await uploadResponse.json();
+                        imageUrls = uploadData.images;
+                    }
+                }
+
+                // Create pin
+                const response = await fetch(`${API_URL}/pins`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${userToken}`
+                    },
+                    body: JSON.stringify({
+                        title,
+                        category_id,
+                        latitude,
+                        longitude,
+                        description,
+                        location_name: title,
+                        image_urls: imageUrls
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showToast(data.message);
+                    e.target.reset();
+                    document.getElementById('locationStatus').textContent = 'Toca para usar GPS';
+                    document.getElementById('imagePreview').innerHTML = '';
+                    selectedImages = [];
+
+                    await loadCurrentUser();
+                    await loadPins();
+                    await loadCities();
+                    updateProfile();
+                    navigateTo('mapPage');
+                } else {
+                    showToast(data.error || 'Error al crear pin');
+                }
+            } catch (error) {
+                console.error('Error creating pin:', error);
+                showToast('Error al crear pin');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Publicar +20 Puntos 🎉';
+            }
+        });
+
+        // ==================== PROFILE ====================
+        const LEVELS = [
+            { name: '⭐ Explorador Novato', min: 0, max: 100 },
+            { name: '⭐⭐ Viajero Urbano', min: 100, max: 500 },
+            { name: '⭐⭐⭐ Aventurero Experto', min: 500, max: 1500 },
+            { name: '⭐⭐⭐⭐ Nómada Digital', min: 1500, max: 3500 },
+            { name: '⭐⭐⭐⭐⭐ Leyenda México', min: 3500, max: 999999 }
+        ];
+
+        function getLevelInfo(points) {
+            for (let i = 0; i < LEVELS.length; i++) {
+                if (points >= LEVELS[i].min && points < LEVELS[i].max) {
+                    const nextLevel = LEVELS[i + 1] || LEVELS[i];
+                    const progress = ((points - LEVELS[i].min) / (LEVELS[i].max - LEVELS[i].min)) * 100;
+                    const pointsToNext = LEVELS[i].max - points;
+                    return {
+                        currentLevel: LEVELS[i].name,
+                        nextLevel: nextLevel.name,
+                        progress: Math.min(progress, 100),
+                        pointsToNext: pointsToNext > 0 ? pointsToNext : 0
+                    };
+                }
+            }
+            return { currentLevel: LEVELS[0].name, nextLevel: LEVELS[1].name, progress: 0, pointsToNext: 100 };
+        }
+
+        function updateProfile() {
+            if (!currentUser) return;
+
+            const levelInfo = getLevelInfo(currentUser.total_points);
+
+            // Pasaporte
+            document.getElementById('passportPoints').textContent = currentUser.total_points;
+            document.getElementById('passportLevel').textContent = levelInfo.currentLevel;
+
+            // Profile Header
+            const initial = currentUser.username.charAt(0).toUpperCase();
+            document.getElementById('profileAvatar').textContent = initial;
+            document.getElementById('profileName').textContent = `@${currentUser.username}`;
+            document.getElementById('profileLevelText').textContent = levelInfo.currentLevel;
+
+            // Profile Points and Progress Bar
+            document.getElementById('profilePoints').textContent = currentUser.total_points;
+            const progressBar = document.getElementById('levelProgressBar');
+            progressBar.style.width = `${levelInfo.progress}%`;
+            progressBar.textContent = `${Math.round(levelInfo.progress)}% → ${levelInfo.nextLevel.split(' ').pop()}`;
+
+            document.getElementById('nextLevelPoints').textContent = levelInfo.pointsToNext;
+            document.getElementById('nextLevelName').textContent = levelInfo.nextLevel;
+
+            // Stats
+            document.getElementById('statPoints').textContent = currentUser.total_points;
+            document.getElementById('statRank').textContent = currentUser.ranking_position || '-';
+            document.getElementById('statStreak').textContent = '0'; // TODO: implement streak
+
+            loadUserStats();
+        }
+
+        async function loadUserStats() {
+            try {
+                const response = await fetch(`${API_URL}/users/${currentUser.username}`);
+                const data = await response.json();
+
+                document.getElementById('statPins').textContent = data.user.stats.total_pins;
+                document.getElementById('statCities').textContent = data.user.stats.cities_visited;
+
+                // Update passport progress circle and bar
+                const citiesVisited = data.user.stats.cities_visited || 0;
+                const totalCities = 32; // Total cities in Mexico
+                const percentage = (citiesVisited / totalCities) * 100;
+
+                document.getElementById('visitedCitiesCount').textContent = citiesVisited;
+
+                // Update SVG circle (circumference = 377)
+                const circle = document.getElementById('passportProgressCircle');
+                const offset = 377 - (377 * percentage / 100);
+                circle.style.strokeDashoffset = offset;
+
+                // Update progress bar
+                const citiesBar = document.getElementById('citiesProgressBar');
+                citiesBar.style.width = `${percentage}%`;
+                citiesBar.textContent = `${Math.round(percentage)}% de México`;
+            } catch (error) {
+                console.error('Error loading user stats:', error);
+            }
+        }
+
+        // ==================== UTILS ====================
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // ==================== START ====================
+        init();
+    </script>
+</body>
+</html>

@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MAPA360 - TRESESENTA (Conectado)</title>
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            background: #f5f1eb;
+            color: #2c2c2c;
+        }
+
+        /* Header */
+        .header {
+            background: #2c2c2c;
+            color: #f5f1eb;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+            letter-spacing: 2px;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .points-badge {
+            background: #d4a574;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+
+        .btn-logout {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .btn-logout:hover {
+            background: #c0392b;
+        }
+
+        /* Main Container */
+        .container {
+            display: grid;
+            grid-template-columns: 300px 1fr 320px;
+            gap: 1rem;
+            padding: 1rem;
+            min-height: calc(100vh - 80px);
+        }
+
+        /* Sidebar */
+        .sidebar {
+            background: white;
+            border-radius: 10px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            height: fit-content;
+            position: sticky;
+            top: 100px;
+        }
+
+        .sidebar h2 {
+            margin-bottom: 1rem;
+            color: #2c2c2c;
+            font-size: 1.2rem;
+        }
+
+        .category-filters {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .filter-btn {
+            padding: 0.75rem;
+            border: 2px solid #e0e0e0;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: left;
+            font-weight: 500;
+        }
+
+        .filter-btn:hover {
+            transform: translateX(5px);
+            border-color: #d4a574;
+        }
+
+        .filter-btn.active {
+            background: #d4a574;
+            color: white;
+            border-color: #d4a574;
+        }
+
+        /* Map Container */
+        .map-container {
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            position: relative;
+        }
+
+        #map {
+            width: 100%;
+            height: 700px;
+        }
+
+        /* Custom Leaflet Markers */
+        .custom-marker {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 4px solid white;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+
+        .custom-marker:hover {
+            transform: scale(1.2);
+        }
+
+        .marker-monumentos { background: #e74c3c; }
+        .marker-naturaleza { background: #27ae60; }
+        .marker-cafes { background: #f39c12; }
+        .marker-nightlife { background: #9b59b6; }
+        .marker-museos { background: #3498db; }
+        .marker-curiosos { background: #e91e63; }
+
+        /* Right Sidebar */
+        .right-sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            height: fit-content;
+            position: sticky;
+            top: 100px;
+        }
+
+        .profile-card, .upload-card {
+            background: white;
+            border-radius: 10px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        /* Upload Form */
+        .upload-form {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .upload-form input,
+        .upload-form select,
+        .upload-form textarea {
+            padding: 0.75rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-family: inherit;
+        }
+
+        .upload-form textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .btn-submit {
+            padding: 0.75rem;
+            background: #2c2c2c;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+
+        .btn-submit:hover {
+            background: #1a1a1a;
+        }
+
+        /* Login Modal */
+        .login-modal {
+            display: none;
+            position: fixed;
+            z-index: 2000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            align-items: center;
+            justify-content: center;
+        }
+
+        .login-modal.active {
+            display: flex;
+        }
+
+        .login-content {
+            background: white;
+            padding: 2rem;
+            border-radius: 10px;
+            max-width: 400px;
+            width: 90%;
+        }
+
+        .login-tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 0.75rem;
+            border: none;
+            background: #e0e0e0;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .tab-btn.active {
+            background: #d4a574;
+            color: white;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+        }
+
+        .error-message {
+            color: #e74c3c;
+            font-size: 0.9rem;
+            margin-top: 0.5rem;
+        }
+
+        .success-message {
+            color: #27ae60;
+            font-size: 0.9rem;
+            margin-top: 0.5rem;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <div class="logo">TRESESENTA MAPA360</div>
+        <div class="user-info">
+            <div class="points-badge">
+                <span id="userPoints">0</span> puntos
+            </div>
+            <span id="userName">Invitado</span>
+            <button class="btn-logout" id="btnLogout" onclick="logout()" style="display: none;">Salir</button>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Left Sidebar - Filters -->
+        <div class="sidebar">
+            <h2>Filtrar por Categoría</h2>
+            <div class="category-filters" id="categoryFilters">
+                <button class="filter-btn active" data-category="all">🗺️ Todos</button>
+                <!-- Categories will be loaded from API -->
+            </div>
+        </div>
+
+        <!-- Map Container -->
+        <div class="map-container">
+            <div id="map"></div>
+        </div>
+
+        <!-- Right Sidebar - Profile & Upload -->
+        <div class="right-sidebar">
+            <!-- Profile Card -->
+            <div class="profile-card">
+                <h2>Mi Perfil</h2>
+                <p id="profileInfo">Inicia sesión para ver tu perfil</p>
+            </div>
+
+            <!-- Upload Card -->
+            <div class="upload-card" id="uploadCard" style="display: none;">
+                <h2>Crear Pin</h2>
+                <form class="upload-form" id="uploadForm">
+                    <input type="text" id="locationInput" placeholder="Ubicación" required>
+                    <select id="categorySelect" required>
+                        <option value="">Tipo de experiencia</option>
+                    </select>
+                    <input type="text" id="latInput" placeholder="Latitud" required>
+                    <input type="text" id="lngInput" placeholder="Longitud" required>
+                    <textarea id="descriptionInput" placeholder="Comparte tu experiencia..." required></textarea>
+                    <button type="submit" class="btn-submit">Publicar (+20 pts)</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Login Modal -->
+    <div class="login-modal active" id="loginModal">
+        <div class="login-content">
+            <h2>Bienvenido a MAPA360</h2>
+            <div class="login-tabs">
+                <button class="tab-btn active" onclick="switchTab('login')">Iniciar Sesión</button>
+                <button class="tab-btn" onclick="switchTab('register')">Registrarse</button>
+            </div>
+
+            <!-- Login Form -->
+            <form id="loginForm" style="display: block;">
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="loginEmail" required>
+                </div>
+                <div class="form-group">
+                    <label>Contraseña</label>
+                    <input type="password" id="loginPassword" required>
+                </div>
+                <button type="submit" class="btn-submit" style="width: 100%;">Entrar</button>
+                <div id="loginError" class="error-message"></div>
+            </form>
+
+            <!-- Register Form -->
+            <form id="registerForm" style="display: none;">
+                <div class="form-group">
+                    <label>Nombre de usuario</label>
+                    <input type="text" id="registerUsername" required>
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="registerEmail" required>
+                </div>
+                <div class="form-group">
+                    <label>Nombre completo</label>
+                    <input type="text" id="registerFullName">
+                </div>
+                <div class="form-group">
+                    <label>Contraseña</label>
+                    <input type="password" id="registerPassword" required>
+                </div>
+                <button type="submit" class="btn-submit" style="width: 100%;">Crear Cuenta</button>
+                <div id="registerError" class="error-message"></div>
+                <div id="registerSuccess" class="success-message"></div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        // API Configuration
+        const API_URL = 'http://localhost:3000/api';
+        let userToken = localStorage.getItem('token');
+        let currentUser = null;
+        let map;
+        let markersLayer;
+        let allMarkers = [];
+        let categories = [];
+
+        // Initialize app
+        async function init() {
+            if (userToken) {
+                try {
+                    await loadCurrentUser();
+                    document.getElementById('loginModal').classList.remove('active');
+                    showUserInterface();
+                } catch (error) {
+                    console.error('Error loading user:', error);
+                    localStorage.removeItem('token');
+                    userToken = null;
+                }
+            }
+
+            await loadCategories();
+            initMap();
+            await loadPins();
+        }
+
+        // Load current user
+        async function loadCurrentUser() {
+            const response = await fetch(`${API_URL}/auth/me`, {
+                headers: {
+                    'Authorization': `Bearer ${userToken}`
+                }
+            });
+
+            if (!response.ok) throw new Error('Failed to load user');
+
+            const data = await response.json();
+            currentUser = data.user;
+            updateUserDisplay();
+        }
+
+        // Update user display
+        function updateUserDisplay() {
+            if (currentUser) {
+                document.getElementById('userName').textContent = `@${currentUser.username}`;
+                document.getElementById('userPoints').textContent = currentUser.total_points;
+                document.getElementById('btnLogout').style.display = 'block';
+                document.getElementById('uploadCard').style.display = 'block';
+
+                document.getElementById('profileInfo').innerHTML = `
+                    <p><strong>@${currentUser.username}</strong></p>
+                    <p>Nivel: ${currentUser.level}</p>
+                    <p>Puntos: ${currentUser.total_points}</p>
+                `;
+            }
+        }
+
+        // Show user interface
+        function showUserInterface() {
+            // Interface is already shown
+        }
+
+        // Switch between login/register tabs
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+
+            if (tab === 'login') {
+                document.getElementById('loginForm').style.display = 'block';
+                document.getElementById('registerForm').style.display = 'none';
+                event.target.classList.add('active');
+            } else {
+                document.getElementById('loginForm').style.display = 'none';
+                document.getElementById('registerForm').style.display = 'block';
+                event.target.classList.add('active');
+            }
+        }
+
+        // Handle login
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            const errorDiv = document.getElementById('loginError');
+
+            try {
+                const response = await fetch(`${API_URL}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    errorDiv.textContent = data.error || 'Error al iniciar sesión';
+                    return;
+                }
+
+                localStorage.setItem('token', data.token);
+                userToken = data.token;
+                currentUser = data.user;
+
+                document.getElementById('loginModal').classList.remove('active');
+                updateUserDisplay();
+                showUserInterface();
+                await loadPins(); // Reload pins with auth
+
+                alert('¡Bienvenido de nuevo!');
+            } catch (error) {
+                console.error('Login error:', error);
+                errorDiv.textContent = 'Error de conexión';
+            }
+        });
+
+        // Handle register
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('registerUsername').value;
+            const email = document.getElementById('registerEmail').value;
+            const password = document.getElementById('registerPassword').value;
+            const full_name = document.getElementById('registerFullName').value;
+            const errorDiv = document.getElementById('registerError');
+            const successDiv = document.getElementById('registerSuccess');
+
+            try {
+                const response = await fetch(`${API_URL}/auth/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, email, password, full_name })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    errorDiv.textContent = data.error || 'Error al registrarse';
+                    successDiv.textContent = '';
+                    return;
+                }
+
+                successDiv.textContent = '¡Cuenta creada! Iniciando sesión...';
+                errorDiv.textContent = '';
+
+                localStorage.setItem('token', data.token);
+                userToken = data.token;
+                currentUser = data.user;
+
+                setTimeout(() => {
+                    document.getElementById('loginModal').classList.remove('active');
+                    updateUserDisplay();
+                    showUserInterface();
+                    alert('¡Bienvenido a TRESESENTA MAPA360!');
+                }, 1500);
+
+            } catch (error) {
+                console.error('Register error:', error);
+                errorDiv.textContent = 'Error de conexión';
+            }
+        });
+
+        // Logout
+        function logout() {
+            localStorage.removeItem('token');
+            userToken = null;
+            currentUser = null;
+            document.getElementById('loginModal').classList.add('active');
+            document.getElementById('uploadCard').style.display = 'none';
+            document.getElementById('btnLogout').style.display = 'none';
+            document.getElementById('userName').textContent = 'Invitado';
+            document.getElementById('userPoints').textContent = '0';
+            loadPins(); // Reload pins without auth
+        }
+
+        // Load categories from API
+        async function loadCategories() {
+            try {
+                const response = await fetch(`${API_URL}/categories`);
+                const data = await response.json();
+                categories = data.categories;
+
+                const filtersDiv = document.getElementById('categoryFilters');
+                const selectElement = document.getElementById('categorySelect');
+
+                categories.forEach(cat => {
+                    // Add filter button
+                    const btn = document.createElement('button');
+                    btn.className = 'filter-btn';
+                    btn.setAttribute('data-category', cat.name);
+                    btn.textContent = `${cat.emoji} ${cat.name_es}`;
+                    btn.onclick = () => filterByCategory(cat.name);
+                    filtersDiv.appendChild(btn);
+
+                    // Add to select
+                    const option = document.createElement('option');
+                    option.value = cat.id;
+                    option.textContent = `${cat.emoji} ${cat.name_es}`;
+                    selectElement.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Error loading categories:', error);
+            }
+        }
+
+        // Initialize Leaflet map
+        function initMap() {
+            map = L.map('map').setView([20.6767, -103.3475], 13);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors',
+                maxZoom: 19,
+            }).addTo(map);
+
+            markersLayer = L.layerGroup().addTo(map);
+        }
+
+        // Load pins from API
+        async function loadPins(category = null) {
+            try {
+                let url = `${API_URL}/pins?limit=100`;
+                if (category) url += `&category=${category}`;
+
+                const headers = {};
+                if (userToken) headers['Authorization'] = `Bearer ${userToken}`;
+
+                const response = await fetch(url, { headers });
+                const data = await response.json();
+
+                markersLayer.clearLayers();
+                allMarkers = [];
+
+                data.pins.forEach(pin => {
+                    addPinToMap(pin);
+                });
+
+            } catch (error) {
+                console.error('Error loading pins:', error);
+            }
+        }
+
+        // Add pin to map
+        function addPinToMap(pin) {
+            const categoryClass = getCategoryClass(pin.category_name);
+            const icon = L.divIcon({
+                className: 'custom-div-icon',
+                html: `<div class="custom-marker marker-${categoryClass}">${pin.category_emoji || '📍'}</div>`,
+                iconSize: [40, 40],
+                iconAnchor: [20, 20],
+                popupAnchor: [0, -20]
+            });
+
+            const marker = L.marker([pin.latitude, pin.longitude], { icon: icon });
+
+            const popupContent = `
+                <div style="padding: 0.5rem; min-width: 200px;">
+                    <h3 style="margin-bottom: 0.5rem;">${pin.title}</h3>
+                    <p style="font-size: 0.9rem; margin-bottom: 0.5rem;">${pin.description}</p>
+                    <p style="font-size: 0.85rem; color: #666;">📍 por @${pin.username}</p>
+                    <div style="display: flex; gap: 1rem; margin-top: 0.5rem;">
+                        <span>❤️ ${pin.likes_count}</span>
+                        <span>💬 ${pin.comments_count}</span>
+                    </div>
+                    ${userToken ? `<button onclick="likePin(${pin.id})" style="margin-top: 0.5rem; padding: 0.5rem 1rem; background: #d4a574; color: white; border: none; border-radius: 5px; cursor: pointer;">Me gusta</button>` : ''}
+                </div>
+            `;
+
+            marker.bindPopup(popupContent);
+            marker.pinData = pin;
+            allMarkers.push(marker);
+            markersLayer.addLayer(marker);
+        }
+
+        // Like pin
+        async function likePin(pinId) {
+            if (!userToken) {
+                alert('Debes iniciar sesión para dar like');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/pins/${pinId}/like`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${userToken}`
+                    }
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    alert(data.message);
+                    await loadCurrentUser(); // Update points
+                    await loadPins(); // Reload pins
+                } else {
+                    alert(data.error);
+                }
+            } catch (error) {
+                console.error('Error liking pin:', error);
+                alert('Error al dar like');
+            }
+        }
+
+        // Filter by category
+        function filterByCategory(category) {
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.getAttribute('data-category') === category || (category === 'all' && btn.getAttribute('data-category') === 'all')) {
+                    btn.classList.add('active');
+                }
+            });
+
+            if (category === 'all') {
+                loadPins();
+            } else {
+                loadPins(category);
+            }
+        }
+
+        // Get category class
+        function getCategoryClass(categoryName) {
+            const mapping = {
+                'monuments': 'monumentos',
+                'nature': 'naturaleza',
+                'cafes': 'cafes',
+                'nightlife': 'nightlife',
+                'museums': 'museos',
+                'curious': 'curiosos'
+            };
+            return mapping[categoryName] || 'curiosos';
+        }
+
+        // Handle pin creation
+        document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            if (!userToken) {
+                alert('Debes iniciar sesión');
+                return;
+            }
+
+            const title = document.getElementById('locationInput').value;
+            const category_id = parseInt(document.getElementById('categorySelect').value);
+            const latitude = parseFloat(document.getElementById('latInput').value);
+            const longitude = parseFloat(document.getElementById('lngInput').value);
+            const description = document.getElementById('descriptionInput').value;
+
+            try {
+                const response = await fetch(`${API_URL}/pins`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${userToken}`
+                    },
+                    body: JSON.stringify({
+                        title,
+                        category_id,
+                        latitude,
+                        longitude,
+                        description,
+                        location_name: title
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    alert(data.message);
+                    e.target.reset();
+                    await loadCurrentUser(); // Update points
+                    await loadPins(); // Reload pins
+                } else {
+                    alert(data.error || 'Error al crear pin');
+                }
+            } catch (error) {
+                console.error('Error creating pin:', error);
+                alert('Error al crear pin');
+            }
+        });
+
+        // Start the app
+        init();
+    </script>
+</body>
+</html>

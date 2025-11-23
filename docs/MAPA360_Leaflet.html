@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MAPA360 - TRESESENTA</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            background: #f5f1eb;
+            color: #2c2c2c;
+        }
+
+        /* Header */
+        .header {
+            background: #2c2c2c;
+            color: #f5f1eb;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+            letter-spacing: 2px;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .points-badge {
+            background: #d4a574;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+
+        /* Main Container */
+        .container {
+            display: grid;
+            grid-template-columns: 300px 1fr 320px;
+            gap: 1rem;
+            padding: 1rem;
+            min-height: calc(100vh - 80px);
+        }
+
+        /* Sidebar */
+        .sidebar {
+            background: white;
+            border-radius: 10px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            height: fit-content;
+            position: sticky;
+            top: 100px;
+        }
+
+        .sidebar h2 {
+            margin-bottom: 1rem;
+            color: #2c2c2c;
+            font-size: 1.2rem;
+        }
+
+        .category-filters {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .filter-btn {
+            padding: 0.75rem;
+            border: 2px solid #e0e0e0;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: left;
+            font-weight: 500;
+        }
+
+        .filter-btn:hover {
+            transform: translateX(5px);
+            border-color: #d4a574;
+        }
+
+        .filter-btn.active {
+            background: #d4a574;
+            color: white;
+            border-color: #d4a574;
+        }
+
+        /* Map Container */
+        .map-container {
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            position: relative;
+        }
+
+        #map {
+            width: 100%;
+            height: 700px;
+        }
+
+        /* Custom Leaflet Markers */
+        .custom-marker {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 4px solid white;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+
+        .custom-marker:hover {
+            transform: scale(1.2);
+        }
+
+        .marker-monumentos { background: #e74c3c; }
+        .marker-naturaleza { background: #27ae60; }
+        .marker-cafes { background: #f39c12; }
+        .marker-nightlife { background: #9b59b6; }
+        .marker-museos { background: #3498db; }
+        .marker-curiosos { background: #e91e63; }
+
+        /* Leaflet Popup Customization */
+        .leaflet-popup-content-wrapper {
+            border-radius: 10px;
+            padding: 0;
+        }
+
+        .custom-popup {
+            padding: 1rem;
+            min-width: 250px;
+        }
+
+        .custom-popup h3 {
+            margin-bottom: 0.5rem;
+            color: #2c2c2c;
+        }
+
+        .custom-popup .category-tag {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            background: #f5f1eb;
+            border-radius: 15px;
+            font-size: 0.85rem;
+            margin: 0.5rem 0;
+        }
+
+        .custom-popup .interactions {
+            display: flex;
+            gap: 1rem;
+            margin-top: 0.75rem;
+            padding-top: 0.75rem;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .custom-popup .interactions button {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: transform 0.2s;
+        }
+
+        .custom-popup .interactions button:hover {
+            transform: scale(1.2);
+        }
+
+        .custom-popup .user-info {
+            font-size: 0.85rem;
+            color: #666;
+            margin-top: 0.5rem;
+        }
+
+        /* Right Sidebar */
+        .right-sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            height: fit-content;
+            position: sticky;
+            top: 100px;
+        }
+
+        .profile-card, .upload-card, .rewards-card {
+            background: white;
+            border-radius: 10px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .profile-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #d4a574, #c89b5e);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            color: white;
+            margin: 0 auto 1rem;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.5rem;
+            margin: 1rem 0;
+        }
+
+        .stat {
+            text-align: center;
+            padding: 0.5rem;
+            background: #f5f1eb;
+            border-radius: 8px;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #d4a574;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: #666;
+        }
+
+        /* Upload Form */
+        .upload-form {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .upload-form input,
+        .upload-form select,
+        .upload-form textarea {
+            padding: 0.75rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-family: inherit;
+        }
+
+        .upload-form textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .file-upload {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+            width: 100%;
+        }
+
+        .file-upload input[type=file] {
+            position: absolute;
+            left: -9999px;
+        }
+
+        .file-upload label {
+            display: block;
+            padding: 0.75rem;
+            background: #d4a574;
+            color: white;
+            text-align: center;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .file-upload label:hover {
+            background: #c89b5e;
+        }
+
+        .btn-submit {
+            padding: 0.75rem;
+            background: #2c2c2c;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+
+        .btn-submit:hover {
+            background: #1a1a1a;
+        }
+
+        /* Rewards */
+        .medals {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: center;
+            margin: 1rem 0;
+        }
+
+        .medal {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            background: linear-gradient(135deg, #ffd700, #ffed4e);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .medal.locked {
+            background: #e0e0e0;
+            opacity: 0.5;
+        }
+
+        .level-bar {
+            background: #e0e0e0;
+            height: 10px;
+            border-radius: 5px;
+            overflow: hidden;
+            margin: 1rem 0;
+        }
+
+        .level-progress {
+            height: 100%;
+            background: linear-gradient(90deg, #d4a574, #c89b5e);
+            transition: width 0.3s;
+        }
+
+        /* Rewards Store */
+        .rewards-store {
+            margin-top: 1rem;
+        }
+
+        .reward-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem;
+            background: #f5f1eb;
+            border-radius: 8px;
+            margin-bottom: 0.5rem;
+        }
+
+        .reward-item button {
+            padding: 0.5rem 1rem;
+            background: #d4a574;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        .reward-item button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 2000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 2rem;
+            border-radius: 10px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-close {
+            float: right;
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        .store-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem;
+            background: #f5f1eb;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+        }
+
+        .store-item img {
+            width: 80px;
+            height: 80px;
+            border-radius: 8px;
+            object-fit: cover;
+        }
+
+        .store-item-info {
+            flex: 1;
+        }
+
+        .store-item-price {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #d4a574;
+        }
+
+        /* Welcome Popup */
+        .welcome-popup {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 5px 30px rgba(0,0,0,0.3);
+            z-index: 3000;
+            max-width: 500px;
+            text-align: center;
+            display: none;
+        }
+
+        .welcome-popup.active {
+            display: block;
+        }
+
+        .welcome-popup h2 {
+            margin-bottom: 1rem;
+            color: #2c2c2c;
+        }
+
+        .welcome-popup p {
+            margin-bottom: 1.5rem;
+            line-height: 1.6;
+        }
+
+        .welcome-popup button {
+            padding: 0.75rem 2rem;
+            background: #d4a574;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: bold;
+        }
+
+        .photo-preview {
+            margin-top: 0.5rem;
+            font-size: 0.85rem;
+            color: #666;
+            padding: 0.5rem;
+            background: #f5f1eb;
+            border-radius: 5px;
+        }
+
+        @media (max-width: 1200px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar, .right-sidebar {
+                position: static;
+            }
+        }
+
+        /* Map Controls */
+        .map-legend {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: white;
+            padding: 1rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            z-index: 1000;
+        }
+
+        .map-legend h4 {
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin: 0.25rem 0;
+            font-size: 0.85rem;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid white;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <div class="logo">TRESESENTA</div>
+        <div class="user-info">
+            <div class="points-badge">
+                <span id="userPoints">250</span> puntos
+            </div>
+            <span id="userName">Jorge Pérez</span>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Left Sidebar - Filters -->
+        <div class="sidebar">
+            <h2>Filtrar por Categoría</h2>
+            <div class="category-filters">
+                <button class="filter-btn active" data-category="all">🗺️ Todos</button>
+                <button class="filter-btn" data-category="monumentos">🏛️ Monumentos</button>
+                <button class="filter-btn" data-category="naturaleza">🌳 Naturaleza</button>
+                <button class="filter-btn" data-category="cafes">☕ Cafés</button>
+                <button class="filter-btn" data-category="nightlife">🍷 Nightlife</button>
+                <button class="filter-btn" data-category="museos">🎨 Museos</button>
+                <button class="filter-btn" data-category="curiosos">✨ Curiosos</button>
+            </div>
+        </div>
+
+        <!-- Map Container -->
+        <div class="map-container">
+            <div id="map"></div>
+            <div class="map-legend">
+                <h4>Leyenda</h4>
+                <div class="legend-item">
+                    <div class="legend-color marker-monumentos"></div>
+                    <span>Monumentos</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color marker-naturaleza"></div>
+                    <span>Naturaleza</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color marker-cafes"></div>
+                    <span>Cafés</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color marker-nightlife"></div>
+                    <span>Nightlife</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color marker-museos"></div>
+                    <span>Museos</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color marker-curiosos"></div>
+                    <span>Curiosos</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Sidebar - Profile & Upload -->
+        <div class="right-sidebar">
+            <!-- Profile Card -->
+            <div class="profile-card">
+                <div class="profile-avatar">J</div>
+                <h3 style="text-align: center; margin-bottom: 0.5rem;">Jorge Pérez</h3>
+                <p style="text-align: center; color: #666; font-size: 0.9rem;">@jorge_90</p>
+                
+                <div class="stats">
+                    <div class="stat">
+                        <div class="stat-value" id="totalPins">9</div>
+                        <div class="stat-label">PINS</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value" id="totalRoutes">2</div>
+                        <div class="stat-label">RUTAS</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value" id="rankingPosition">7</div>
+                        <div class="stat-label">RANKING</div>
+                    </div>
+                </div>
+
+                <div class="medals">
+                    <div class="medal">🏆</div>
+                    <div class="medal">🥇</div>
+                    <div class="medal locked">🔒</div>
+                </div>
+            </div>
+
+            <!-- Upload Card -->
+            <div class="upload-card">
+                <h2>Crear Pin</h2>
+                <form class="upload-form" id="uploadForm">
+                    <input type="text" id="locationInput" placeholder="Ubicación" required>
+                    <select id="categorySelect" required>
+                        <option value="">Tipo de experiencia</option>
+                        <option value="monumentos">🏛️ Monumento</option>
+                        <option value="naturaleza">🌳 Naturaleza</option>
+                        <option value="cafes">☕ Café</option>
+                        <option value="nightlife">🍷 Nightlife</option>
+                        <option value="museos">🎨 Museo</option>
+                        <option value="curiosos">✨ Curioso</option>
+                    </select>
+                    <select required>
+                        <option value="">Modelo de zapato</option>
+                        <option value="classic">Classic White</option>
+                        <option value="urban">Urban Black</option>
+                        <option value="beach">Beach Blue</option>
+                    </select>
+                    <textarea id="descriptionInput" placeholder="Comparte tu experiencia..." required></textarea>
+                    <div class="file-upload">
+                        <input type="file" id="photoUpload" accept="image/*">
+                        <label for="photoUpload">📸 Agregar Foto</label>
+                    </div>
+                    <div id="photoPreview" class="photo-preview" style="display: none;"></div>
+                    <button type="submit" class="btn-submit">Publicar (+20 pts)</button>
+                </form>
+            </div>
+
+            <!-- Rewards Card -->
+            <div class="rewards-card">
+                <h2>Pasaporte "Pa' Dónde"</h2>
+                <div class="level-bar">
+                    <div class="level-progress" id="levelProgress" style="width: 65%;"></div>
+                </div>
+                <p style="text-align: center; font-size: 0.9rem; color: #666;">Nivel: Explorador Urbano</p>
+                
+                <div class="rewards-store">
+                    <h3 style="margin-bottom: 0.75rem;">Canjear Puntos</h3>
+                    <div class="reward-item">
+                        <div>
+                            <div style="font-weight: bold;">10% Descuento</div>
+                            <div style="font-size: 0.85rem; color: #666;">100 pts</div>
+                        </div>
+                        <button onclick="redeemReward(100)">Canjear</button>
+                    </div>
+                    <div class="reward-item">
+                        <div>
+                            <div style="font-weight: bold;">15% Descuento</div>
+                            <div style="font-size: 0.85rem; color: #666;">200 pts</div>
+                        </div>
+                        <button onclick="redeemReward(200)">Canjear</button>
+                    </div>
+                    <div class="reward-item">
+                        <div>
+                            <div style="font-weight: bold;">Par Gratis</div>
+                            <div style="font-size: 0.85rem; color: #666;">500 pts</div>
+                        </div>
+                        <button onclick="redeemReward(500)" disabled>Canjear</button>
+                    </div>
+                    <button class="btn-submit" style="margin-top: 1rem; width: 100%;" onclick="openStoreModal()">Ver Tienda Completa</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Welcome Popup -->
+    <div class="welcome-popup active" id="welcomePopup">
+        <h2>Bienvenido al Mapa 360</h2>
+        <p>Aquí podrás encontrar todas las experiencias que exploradores de TRESESENTA han compartido en Guadalajara. ¡Únete a la comunidad!</p>
+        <p style="margin-top: 1rem; font-size: 0.9rem; color: #666;">Cada pin que crees te dará puntos para tu Pasaporte TRESESENTA "Pa' Dónde"</p>
+        <button onclick="closeWelcome()">Explorar Mapa</button>
+    </div>
+
+    <!-- Store Modal -->
+    <div class="modal" id="storeModal">
+        <div class="modal-content">
+            <span class="modal-close" onclick="closeStoreModal()">&times;</span>
+            <h2 style="margin-bottom: 1.5rem;">Tienda de Recompensas</h2>
+            
+            <div class="store-item">
+                <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Crect fill='%23d4a574' width='80' height='80'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-size='30' fill='white'%3E10%25%3C/text%3E%3C/svg%3E" alt="10% off">
+                <div class="store-item-info">
+                    <h3>Descuento 10%</h3>
+                    <p style="font-size: 0.9rem; color: #666;">En tu próxima compra</p>
+                    <div class="store-item-price">100 pts</div>
+                </div>
+                <button class="btn-submit" onclick="redeemReward(100)">Canjear</button>
+            </div>
+
+            <div class="store-item">
+                <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Crect fill='%23d4a574' width='80' height='80'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-size='30' fill='white'%3E15%25%3C/text%3E%3C/svg%3E" alt="15% off">
+                <div class="store-item-info">
+                    <h3>Descuento 15%</h3>
+                    <p style="font-size: 0.9rem; color: #666;">En tu próxima compra</p>
+                    <div class="store-item-price">200 pts</div>
+                </div>
+                <button class="btn-submit" onclick="redeemReward(200)">Canjear</button>
+            </div>
+
+            <div class="store-item">
+                <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Crect fill='%23d4a574' width='80' height='80'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-size='30' fill='white'%3E20%25%3C/text%3E%3C/svg%3E" alt="20% off">
+                <div class="store-item-info">
+                    <h3>Descuento 20%</h3>
+                    <p style="font-size: 0.9rem; color: #666;">En tu próxima compra</p>
+                    <div class="store-item-price">350 pts</div>
+                </div>
+                <button class="btn-submit" onclick="redeemReward(350)" disabled>Canjear</button>
+            </div>
+
+            <div class="store-item">
+                <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Crect fill='%23d4a574' width='80' height='80'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-size='30' fill='white'%3E👟%3C/text%3E%3C/svg%3E" alt="free pair">
+                <div class="store-item-info">
+                    <h3>Par Gratis</h3>
+                    <p style="font-size: 0.9rem; color: #666;">Cualquier modelo</p>
+                    <div class="store-item-price">500 pts</div>
+                </div>
+                <button class="btn-submit" onclick="redeemReward(500)" disabled>Canjear</button>
+            </div>
+
+            <div class="store-item">
+                <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Crect fill='%23d4a574' width='80' height='80'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-size='30' fill='white'%3E🎁%3C/text%3E%3C/svg%3E" alt="drop exclusivo">
+                <div class="store-item-info">
+                    <h3>Drop Exclusivo</h3>
+                    <p style="font-size: 0.9rem; color: #666;">Acceso anticipado</p>
+                    <div class="store-item-price">300 pts</div>
+                </div>
+                <button class="btn-submit" onclick="redeemReward(300)" disabled>Canjear</button>
+            </div>
+
+            <div class="store-item">
+                <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Crect fill='%23d4a574' width='80' height='80'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-size='30' fill='white'%3E🏆%3C/text%3E%3C/svg%3E" alt="medalla">
+                <div class="store-item-info">
+                    <h3>Medalla Regional</h3>
+                    <p style="font-size: 0.9rem; color: #666;">3 posts mismo estado</p>
+                    <div class="store-item-price">150 pts</div>
+                </div>
+                <button class="btn-submit" onclick="redeemReward(150)">Canjear</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <script>
+        // Locations data for Guadalajara (coordenadas reales)
+        const pins = [
+            { 
+                id: 1, 
+                name: 'Catedral Metropolitana', 
+                lat: 20.6767, 
+                lng: -103.3475, 
+                category: 'monumentos', 
+                description: 'Increíble arquitectura colonial en el corazón de Guadalajara', 
+                likes: 23,
+                user: 'lucia23',
+                emoji: '🏛️'
+            },
+            { 
+                id: 2, 
+                name: 'Bosque Los Colomos', 
+                lat: 20.7011, 
+                lng: -103.3918, 
+                category: 'naturaleza', 
+                description: 'Perfecto para correr por las mañanas y conectar con la naturaleza', 
+                likes: 18,
+                user: 'runner_gdl',
+                emoji: '🌳'
+            },
+            { 
+                id: 3, 
+                name: 'Café Benito Juárez', 
+                lat: 20.6737, 
+                lng: -103.3589, 
+                category: 'cafes', 
+                description: 'Mejor café de especialidad de la ciudad, ambiente perfecto', 
+                likes: 31,
+                user: 'coffee_lover',
+                emoji: '☕'
+            },
+            { 
+                id: 4, 
+                name: 'Teatro Degollado', 
+                lat: 20.6759, 
+                lng: -103.3465, 
+                category: 'museos', 
+                description: 'Arquitectura impresionante, un ícono de la cultura tapatía', 
+                likes: 27,
+                user: 'arte_gdl',
+                emoji: '🎭'
+            },
+            { 
+                id: 5, 
+                name: 'La Tequila Cocina Mestiza', 
+                lat: 20.6722, 
+                lng: -103.3616, 
+                category: 'nightlife', 
+                description: 'Mejor ambiente nocturno, cocteles increíbles y música en vivo', 
+                likes: 19,
+                user: 'nightlife_mx',
+                emoji: '🍷'
+            },
+            { 
+                id: 6, 
+                name: 'Templo Expiatorio', 
+                lat: 20.6807, 
+                lng: -103.3627, 
+                category: 'monumentos', 
+                description: 'Belleza gótica impresionante, uno de los templos más hermosos', 
+                likes: 42,
+                user: 'jorge_90',
+                emoji: '⛪'
+            },
+            { 
+                id: 7, 
+                name: 'Parque Mirador Independencia', 
+                lat: 20.6651, 
+                lng: -103.3519, 
+                category: 'naturaleza', 
+                description: 'Vista increíble de la barranca y toda la ciudad', 
+                likes: 35,
+                user: 'exploradora_mex',
+                emoji: '🏞️'
+            },
+            { 
+                id: 8, 
+                name: 'Café Madoka', 
+                lat: 20.6865, 
+                lng: -103.3553, 
+                category: 'cafes', 
+                description: 'Postres japoneses deliciosos y matcha auténtico', 
+                likes: 28,
+                user: 'foodie_gdl',
+                emoji: '🍰'
+            },
+            { 
+                id: 9, 
+                name: 'Museo de las Artes MUSA', 
+                lat: 20.6722, 
+                lng: -103.3614, 
+                category: 'curiosos', 
+                description: 'Exposiciones contemporáneas fascinantes, lugar único', 
+                likes: 15,
+                user: 'arte_moderno',
+                emoji: '🎨'
+            },
+            { 
+                id: 10, 
+                name: 'Mercado Libertad', 
+                lat: 20.6767, 
+                lng: -103.3389, 
+                category: 'curiosos', 
+                description: 'El mercado más grande de Latinoamérica, experiencia auténtica', 
+                likes: 38,
+                user: 'viajero360',
+                emoji: '🛍️'
+            },
+            { 
+                id: 11, 
+                name: 'Parque Agua Azul', 
+                lat: 20.6697, 
+                lng: -103.3434, 
+                category: 'naturaleza', 
+                description: 'Jardín botánico hermoso en pleno centro de la ciudad', 
+                likes: 22,
+                user: 'nature_gdl',
+                emoji: '🌺'
+            },
+            { 
+                id: 12, 
+                name: 'I.Latina Rooftop', 
+                lat: 20.6793, 
+                lng: -103.3477, 
+                category: 'nightlife', 
+                description: 'Vista panorámica de la ciudad, cocteles y DJ sets increíbles', 
+                likes: 44,
+                user: 'rooftop_lover',
+                emoji: '🌃'
+            }
+        ];
+
+        let userPoints = 250;
+        let currentFilter = 'all';
+        let map;
+        let markers = [];
+        let markersLayer;
+
+        // Initialize Leaflet map
+        function initMap() {
+            // Create map centered on Guadalajara
+            map = L.map('map').setView([20.6767, -103.3475], 13);
+
+            // Add OpenStreetMap tiles
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors',
+                maxZoom: 19,
+            }).addTo(map);
+
+            // Create layer group for markers
+            markersLayer = L.layerGroup().addTo(map);
+
+            // Add markers
+            addMarkers();
+        }
+
+        // Create custom icon
+        function createCustomIcon(category, emoji) {
+            return L.divIcon({
+                className: 'custom-div-icon',
+                html: `<div class="custom-marker marker-${category}">${emoji}</div>`,
+                iconSize: [40, 40],
+                iconAnchor: [20, 20],
+                popupAnchor: [0, -20]
+            });
+        }
+
+        // Add markers to map
+        function addMarkers() {
+            pins.forEach(pin => {
+                const icon = createCustomIcon(pin.category, pin.emoji);
+                const marker = L.marker([pin.lat, pin.lng], { icon: icon });
+                
+                const popupContent = `
+                    <div class="custom-popup">
+                        <h3>${pin.name}</h3>
+                        <p>${pin.description}</p>
+                        <div class="category-tag">${getCategoryName(pin.category)}</div>
+                        <div class="user-info">📍 por @${pin.user}</div>
+                        <div class="interactions">
+                            <button onclick="likePin(${pin.id})">❤️ ${pin.likes}</button>
+                            <button>💬 ${Math.floor(Math.random() * 10) + 1}</button>
+                            <button onclick="sharePin(${pin.id})">📤</button>
+                        </div>
+                    </div>
+                `;
+                
+                marker.bindPopup(popupContent, {
+                    maxWidth: 300,
+                    className: 'custom-popup-wrapper'
+                });
+                
+                marker.pinData = pin;
+                markers.push(marker);
+                markersLayer.addLayer(marker);
+            });
+        }
+
+        // Get category name
+        function getCategoryName(category) {
+            const names = {
+                'monumentos': '🏛️ Monumentos',
+                'naturaleza': '🌳 Naturaleza',
+                'cafes': '☕ Cafés',
+                'nightlife': '🍷 Nightlife',
+                'museos': '🎨 Museos',
+                'curiosos': '✨ Curiosos'
+            };
+            return names[category] || category;
+        }
+
+        // Filter functionality
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                
+                const category = btn.dataset.category;
+                currentFilter = category;
+                
+                markersLayer.clearLayers();
+                
+                markers.forEach(marker => {
+                    if (category === 'all' || marker.pinData.category === category) {
+                        markersLayer.addLayer(marker);
+                    }
+                });
+            });
+        });
+
+        // Like pin
+        function likePin(pinId) {
+            const pin = pins.find(p => p.id === pinId);
+            if (pin) {
+                pin.likes++;
+                userPoints += 5;
+                document.getElementById('userPoints').textContent = userPoints;
+                alert('¡+5 puntos! 💖');
+            }
+        }
+
+        // Share pin
+        function sharePin(pinId) {
+            const pin = pins.find(p => p.id === pinId);
+            if (pin) {
+                alert(`Compartiendo "${pin.name}" en Instagram Stories... 📱`);
+                userPoints += 10;
+                document.getElementById('userPoints').textContent = userPoints;
+            }
+        }
+
+        // Upload form
+        document.getElementById('uploadForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const location = document.getElementById('locationInput').value;
+            const category = document.getElementById('categorySelect').value;
+            const description = document.getElementById('descriptionInput').value;
+            
+            // Add points
+            userPoints += 20;
+            document.getElementById('userPoints').textContent = userPoints;
+            
+            // Update stats
+            const currentPins = parseInt(document.getElementById('totalPins').textContent);
+            document.getElementById('totalPins').textContent = currentPins + 1;
+            
+            // Show success message
+            alert(`¡Pin creado en ${location}! Has ganado 20 puntos 🎉\n\n"${description}"`);
+            
+            // Reset form
+            e.target.reset();
+            document.getElementById('photoPreview').style.display = 'none';
+        });
+
+        // Photo upload preview
+        document.getElementById('photoUpload').addEventListener('change', function(e) {
+            const preview = document.getElementById('photoPreview');
+            if (e.target.files.length > 0) {
+                const fileName = e.target.files[0].name;
+                preview.textContent = `📸 ${fileName}`;
+                preview.style.display = 'block';
+            } else {
+                preview.style.display = 'none';
+            }
+        });
+
+        // Redeem reward
+        function redeemReward(points) {
+            if (userPoints >= points) {
+                if (confirm(`¿Canjear ${points} puntos por esta recompensa?`)) {
+                    userPoints -= points;
+                    document.getElementById('userPoints').textContent = userPoints;
+                    alert('¡Recompensa canjeada! Revisa tu email 📧');
+                    
+                    // Update level progress
+                    const progress = (userPoints / 500) * 100;
+                    document.getElementById('levelProgress').style.width = `${progress}%`;
+                }
+            } else {
+                alert(`No tienes suficientes puntos. Te faltan ${points - userPoints} puntos. ¡Sigue explorando! 🗺️`);
+            }
+        }
+
+        // Welcome popup
+        function closeWelcome() {
+            document.getElementById('welcomePopup').classList.remove('active');
+        }
+
+        // Store modal
+        function openStoreModal() {
+            document.getElementById('storeModal').classList.add('active');
+        }
+
+        function closeStoreModal() {
+            document.getElementById('storeModal').classList.remove('active');
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('storeModal');
+            if (event.target == modal) {
+                modal.classList.remove('active');
+            }
+        }
+
+        // Initialize on load
+        window.onload = () => {
+            initMap();
+        };
+    </script>
+</body>
+</html>
